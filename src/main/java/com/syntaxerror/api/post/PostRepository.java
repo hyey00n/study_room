@@ -17,6 +17,8 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     @EntityGraph(attributePaths = "category")
     Page<Post> findByCategoryId(Long categoryId, Pageable pageable);
 
+    Optional<Post> findBySourcePath(String sourcePath);
+
     @Query("select p from Post p join fetch p.category left join fetch p.tags where p.id = :id")
     Optional<Post> findDetailById(@Param("id") Long id);
 }

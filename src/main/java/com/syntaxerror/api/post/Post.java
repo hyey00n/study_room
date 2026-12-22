@@ -66,6 +66,13 @@ public class Post {
         this.writtenOn = writtenOn;
     }
 
+    public void update(Category category, String title, String contentMd, LocalDate writtenOn) {
+        this.category = category;
+        this.title = title;
+        this.contentMd = contentMd;
+        this.writtenOn = writtenOn;
+    }
+
     @PrePersist
     void onCreate() {
         LocalDateTime now = LocalDateTime.now();
