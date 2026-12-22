@@ -24,7 +24,8 @@ class ChatControllerTest {
 
     @Test
     void 질문을_보내면_답과_추천_노트를_돌려준다() throws Exception {
-        when(chatService.reply("jwt"))
+        // MockMvc 로 보낸 요청의 접속 주소는 항상 127.0.0.1 이다.
+        when(chatService.reply("jwt", "127.0.0.1"))
                 .thenReturn(new ChatResponse(
                         "1개 찾았어요.", List.of(new ChatResult(3L, "JWT 구조", "인증", "JWT는 토큰이에요."))));
 
