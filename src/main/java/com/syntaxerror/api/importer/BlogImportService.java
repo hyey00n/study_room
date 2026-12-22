@@ -21,7 +21,10 @@ import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** study-room 저장소의 notes/**.md 를 DB로 옮겨요. 같은 파일을 다시 실행하면 내용을 갱신해요(중복 생성 안 함). */
+/**
+ * study-room 저장소의 notes/**.md 를 DB로 옮겨요. 이미 DB에 있는 글은 기본으로 건드리지 않아요(관리자 화면에서 고친 내용 보호).
+ * overwrite 를 켜면 .md 내용으로 덮어써요.
+ */
 @Service
 public class BlogImportService {
 
@@ -39,11 +42,11 @@ public class BlogImportService {
         this.tagRepository = tagRepository;
     }
 
-    public record Result(int created, int updated) {
+    public record Result(int created, int updated, int skipped) {
     }
 
     @Transactional
-    public Result importFrom(Path root) {
+    public Result importFrom(Path root, boolean overwrite) {
         Path notesDir = root.resolve("notes");
         if (!Files.isDirectory(notesDir)) {
             throw new IllegalArgumentException("notes 폴더를 찾을 수 없어요: " + notesDir);
@@ -52,6 +55,7 @@ public class BlogImportService {
 
         int created = 0;
         int updated = 0;
+        int skipped = 0;
         for (Path file : markdownFiles(notesDir)) {
             String sourcePath = root.relativize(file).toString().replace('\\', '/');
             FrontMatter fm = parse(file, sourcePath);
@@ -67,6 +71,10 @@ public class BlogImportService {
             Set<Tag> tags = findOrCreateTags(fm.values().get("category"));
 
             Post post = postRepository.findBySourcePath(sourcePath).orElse(null);
+            if (post != null && !overwrite) {
+                skipped++;
+                continue;
+            }
             if (post == null) {
                 post = new Post(category, title, sourcePath, fm.body(), writtenOn);
                 created++;
@@ -78,7 +86,7 @@ public class BlogImportService {
             post.getTags().addAll(tags);
             postRepository.save(post);
         }
-        return new Result(created, updated);
+        return new Result(created, updated, skipped);
     }
 
     private Set<Tag> findOrCreateTags(String tagName) {

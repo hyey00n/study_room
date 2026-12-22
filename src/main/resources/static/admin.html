@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>관리자 · SyntaxError</title>
+<style>
+  :root { --fg:#1f2328; --muted:#656d76; --line:#d8dee4; --accent:#0969da; --danger:#cf222e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; color:var(--fg); line-height:1.6; }
+  header { border-bottom:1px solid var(--line); padding:14px 24px; display:flex; justify-content:space-between; align-items:center; }
+  header strong { font-size:18px; }
+  button { font:inherit; border:1px solid var(--line); background:#fff; border-radius:6px; padding:6px 14px; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.danger { color:var(--danger); border-color:var(--danger); }
+  input, select, textarea { font:inherit; width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; }
+  textarea { min-height:340px; font-family:ui-monospace,Menlo,monospace; font-size:13px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:12px 0 4px; }
+  #login { max-width:340px; margin:80px auto; padding:0 16px; }
+  #app { display:none; grid-template-columns:300px 1fr; gap:24px; padding:24px; max-width:1200px; margin:0 auto; }
+  #list { border:1px solid var(--line); border-radius:8px; max-height:78vh; overflow:auto; }
+  #list button.row { display:block; width:100%; text-align:left; border:0; border-bottom:1px solid var(--line); border-radius:0; padding:8px 12px; font-size:14px; }
+  #list button.row.on { background:#eaf2fc; }
+  #list small { color:var(--muted); display:block; }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .actions { display:flex; gap:8px; margin-top:16px; align-items:center; }
+  #msg { color:var(--muted); font-size:14px; }
+  #msg.err { color:var(--danger); }
+  #preview { border:1px solid var(--line); border-radius:8px; padding:8px 16px; margin-top:12px; display:none; }
+  #preview pre { background:#f6f8fa; padding:10px; border-radius:6px; overflow:auto; }
+  @media (max-width:800px) { #app { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header><strong>관리자</strong><span><a href="/" target="_blank">블로그 보기</a> <button id="logout" style="display:none">로그아웃</button></span></header>
+
+<form id="login">
+  <h2>로그인</h2>
+  <label for="u">아이디</label><input id="u" autocomplete="username" required>
+  <label for="p">비밀번호</label><input id="p" type="password" autocomplete="current-password" required>
+  <div class="actions"><button class="primary" type="submit">로그인</button><span id="loginMsg" class="err"></span></div>
+</form>
+
+<div id="app">
+  <section>
+    <div class="actions" style="margin:0 0 8px"><button id="newPost" class="primary">새 글</button></div>
+    <div id="list"></div>
+    <div class="actions"><button id="more" style="display:none">더 보기</button></div>
+  </section>
+  <section>
+    <label for="title">제목</label><input id="title" maxlength="255">
+    <div class="row2">
+      <div><label for="cat">카테고리</label><select id="cat"></select></div>
+      <div><label for="date">날짜</label><input id="date" type="date"></div>
+    </div>
+    <div class="row2">
+      <div><label for="newCat">새 카테고리 이름 (만들면 위 목록에 추가돼요)</label><input id="newCat" maxlength="100"></div>
+      <div><label>&nbsp;</label><button id="addCat" type="button">카테고리 추가</button></div>
+    </div>
+    <label for="tags">태그 (쉼표로 구분)</label><input id="tags" placeholder="예: 인증, JWT">
+    <label for="content">본문 (마크다운)</label><textarea id="content"></textarea>
+    <div id="preview"></div>
+    <div class="actions">
+      <button id="save" class="primary">저장</button>
+      <button id="previewBtn" type="button">미리보기</button>
+      <button id="del" class="danger" type="button">삭제</button>
+      <span id="msg"></span>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const KEY = 'syntaxerror-admin-token';
+let token = sessionStorage.getItem(KEY);
+let currentId = null;
+let page = 0;
+
+function say(text, isErr) { const m = $('#msg'); m.textContent = text; m.className = isErr ? 'err' : ''; }
+
+async function call(method, path, body) {
+  const res = await fetch(path, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (res.status === 401 && path !== '/api/admin/login') { logout(); throw new Error('로그인이 만료됐어요. 다시 로그인해 주세요.'); }
+  if (!res.ok) {
+    const byStatus = {
+      400: '입력값을 확인해 주세요. (제목, 카테고리, 날짜, 본문은 필수예요)',
+      401: '아이디 또는 비밀번호가 올바르지 않아요.',
+      404: '글을 찾을 수 없어요.',
+      503: '관리자 설정(.env의 ADMIN_USERNAME, ADMIN_PASSWORD, JWT_SECRET)이 없어요.',
+    };
+    throw new Error(byStatus[res.status] || ('요청 실패 (' + res.status + ')'));
+  }
+  return res.status === 204 ? null : res.json();
+}
+
+function showApp(on) {
+  $('#login').style.display = on ? 'none' : 'block';
+  $('#app').style.display = on ? 'grid' : 'none';
+  $('#logout').style.display = on ? 'inline-block' : 'none';
+}
+
+function logout() { token = null; sessionStorage.removeItem(KEY); showApp(false); }
+
+$('#login').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('#loginMsg').textContent = '';
+  try {
+    const r = await call('POST', '/api/admin/login', { username: $('#u').value, password: $('#p').value });
+    token = r.token;
+    sessionStorage.setItem(KEY, token);
+    $('#p').value = '';
+    await start();
+  } catch (err) { $('#loginMsg').textContent = err.message; }
+});
+$('#logout').onclick = logout;
+
+async function loadCategories(selectId) {
+  const cats = await call('GET', '/api/categories');
+  const sel = $('#cat');
+  const keep = selectId ?? sel.value;
+  sel.replaceChildren(...cats.map((c) => Object.assign(document.createElement('option'), { value: c.id, textContent: c.name })));
+  if (keep) sel.value = keep;
+}
+
+async function loadList(reset) {
+  if (reset) { page = 0; $('#list').replaceChildren(); }
+  const data = await call('GET', '/api/posts?size=30&page=' + page);
+  for (const p of data.content) {
+    const b = document.createElement('button');
+    b.className = 'row';
+    b.dataset.id = p.id;
+    b.append(p.title);
+    const s = document.createElement('small');
+    s.textContent = p.category + ' · ' + p.writtenOn;
+    b.append(s);
+    b.onclick = () => openPost(p.id);
+    $('#list').append(b);
+  }
+  $('#more').style.display = data.page + 1 < data.totalPages ? 'inline-block' : 'none';
+}
+$('#more').onclick = () => { page++; loadList(false); };
+
+function mark() {
+  document.querySelectorAll('#list .row').forEach((r) => r.classList.toggle('on', Number(r.dataset.id) === currentId));
+}
+
+function blank() {
+  currentId = null;
+  $('#title').value = ''; $('#tags').value = ''; $('#content').value = '';
+  $('#date').value = new Date().toISOString().slice(0, 10);
+  $('#preview').style.display = 'none';
+  say('');
+  mark();
+}
+$('#newPost').onclick = blank;
+
+async function openPost(id) {
+  const p = await call('GET', '/api/posts/' + id);
+  currentId = p.id;
+  $('#title').value = p.title;
+  $('#date').value = p.writtenOn;
+  $('#tags').value = p.tags.join(', ');
+  $('#content').value = p.content;
+  const opt = [...$('#cat').options].find((o) => o.textContent === p.category);
+  if (opt) $('#cat').value = opt.value;
+  $('#preview').style.display = 'none';
+  say('');
+  mark();
+}
+
+function form() {
+  return {
+    title: $('#title').value.trim(),
+    categoryId: Number($('#cat').value),
+    tags: $('#tags').value.split(',').map((t) => t.trim()).filter(Boolean),
+    content: $('#content').value,
+    writtenOn: $('#date').value,
+  };
+}
+
+$('#save').onclick = async () => {
+  try {
+    const saved = currentId === null
+      ? await call('POST', '/api/admin/posts', form())
+      : await call('PUT', '/api/admin/posts/' + currentId, form());
+    currentId = saved.id;
+    say('저장했어요.');
+    await loadList(true);
+    mark();
+  } catch (err) { say(err.message, true); }
+};
+
+$('#del').onclick = async () => {
+  if (currentId === null) { say('삭제할 글을 먼저 선택해 주세요.', true); return; }
+  if (!confirm('이 글을 삭제할까요? 되돌릴 수 없어요.')) return;
+  try {
+    await call('DELETE', '/api/admin/posts/' + currentId);
+    blank();
+    say('삭제했어요.');
+    await loadList(true);
+  } catch (err) { say(err.message, true); }
+};
+
+$('#addCat').onclick = async () => {
+  const name = $('#newCat').value.trim();
+  if (!name) return;
+  try {
+    const c = await call('POST', '/api/admin/categories', { name });
+    $('#newCat').value = '';
+    await loadCategories(c.id);
+    say('카테고리를 추가했어요.');
+  } catch (err) { say(err.message, true); }
+};
+
+$('#previewBtn').onclick = () => {
+  const box = $('#preview');
+  box.style.display = 'block';
+  if (window.marked && window.DOMPurify) box.innerHTML = DOMPurify.sanitize(marked.parse($('#content').value));
+  else box.textContent = $('#content').value;
+};
+
+async function start() {
+  showApp(true);
+  try {
+    await loadCategories();
+    await loadList(true);
+    blank();
+  } catch (err) { say(err.message, true); }
+}
+
+if (token) start(); else showApp(false);
+</script>
+</body>
+</html>

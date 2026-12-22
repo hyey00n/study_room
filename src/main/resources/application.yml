@@ -14,3 +14,10 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+
+# 관리자 로그인 설정. 값이 비어 있으면 관리자 기능은 꺼진 상태로 시작한다.
+admin:
+  username: ${ADMIN_USERNAME:}
+  password: ${ADMIN_PASSWORD:}
+  jwt-secret: ${JWT_SECRET:}
+  token-minutes: 120

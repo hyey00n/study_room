@@ -18,10 +18,15 @@ public class ImportRunner implements ApplicationRunner {
 
     private final BlogImportService importService;
     private final String importPath;
+    private final boolean overwrite;
 
-    public ImportRunner(BlogImportService importService, @Value("${import.path:}") String importPath) {
+    public ImportRunner(
+            BlogImportService importService,
+            @Value("${import.path:}") String importPath,
+            @Value("${import.overwrite:false}") boolean overwrite) {
         this.importService = importService;
         this.importPath = importPath;
+        this.overwrite = overwrite;
     }
 
     @Override
@@ -29,7 +34,7 @@ public class ImportRunner implements ApplicationRunner {
         if (importPath.isBlank()) {
             throw new IllegalArgumentException("--import.path=study-room 폴더 경로 를 알려 주세요.");
         }
-        BlogImportService.Result result = importService.importFrom(Path.of(importPath));
-        log.info("글 이전 완료: 새로 {}개, 갱신 {}개", result.created(), result.updated());
+        BlogImportService.Result result = importService.importFrom(Path.of(importPath), overwrite);
+        log.info("글 이전 완료: 새로 {}개, 덮어씀 {}개, 건너뜀 {}개", result.created(), result.updated(), result.skipped());
     }
 }
