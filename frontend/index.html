@@ -1,52 +1,30 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SyntaxError</title>
-<style>
-  :root { --fg:#1f2328; --muted:#656d76; --line:#d8dee4; --bg:#fff; --accent:#0969da; --chip:#eaf2fc; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; color:var(--fg); background:var(--bg); line-height:1.7; }
-  header { border-bottom:1px solid var(--line); padding:16px 24px; display:flex; align-items:baseline; gap:12px; }
-  header a { color:var(--fg); text-decoration:none; font-weight:700; font-size:20px; }
-  header span { color:var(--muted); font-size:14px; }
-  .layout { display:grid; grid-template-columns:220px 1fr; gap:32px; max-width:1040px; margin:0 auto; padding:24px; }
-  nav h2 { font-size:13px; color:var(--muted); margin:0 0 8px; }
-  nav button { display:block; width:100%; text-align:left; border:0; background:none; padding:6px 10px; border-radius:6px; font:inherit; font-size:14px; cursor:pointer; color:var(--fg); }
-  nav button:hover { background:#f3f4f6; }
-  nav button.on { background:var(--chip); color:var(--accent); font-weight:600; }
-  .item { display:block; padding:14px 0; border-bottom:1px solid var(--line); text-decoration:none; color:inherit; }
-  .item strong { display:block; font-size:16px; }
-  .item small { color:var(--muted); }
-  .chip { display:inline-block; background:var(--chip); color:var(--accent); border-radius:999px; padding:0 10px; font-size:12px; margin-right:6px; }
-  .pager { display:flex; gap:8px; align-items:center; margin-top:16px; color:var(--muted); font-size:14px; }
-  .pager button { border:1px solid var(--line); background:#fff; border-radius:6px; padding:4px 12px; cursor:pointer; }
-  .pager button:disabled { opacity:.4; cursor:default; }
-  article h1 { margin:0 0 4px; }
-  article .meta { color:var(--muted); font-size:14px; margin-bottom:20px; }
-  article pre { background:#f6f8fa; padding:12px 14px; border-radius:8px; overflow:auto; }
-  article code { background:#f6f8fa; padding:1px 5px; border-radius:4px; font-size:90%; }
-  article pre code { background:none; padding:0; }
-  article table { border-collapse:collapse; margin:12px 0; }
-  article th, article td { border:1px solid var(--line); padding:6px 10px; }
-  .back { border:0; background:none; color:var(--accent); cursor:pointer; font:inherit; padding:0; margin-bottom:12px; }
-  .empty { color:var(--muted); padding:24px 0; }
-  @media (max-width:720px) { .layout { grid-template-columns:1fr; } }
-</style>
+<link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/nanum-square.css">
+<link rel="stylesheet" href="blog.css">
 </head>
 <body>
-<header><a href="#/">SyntaxError</a><span>공부 기록</span></header>
-<div class="layout">
-  <nav><h2>카테고리</h2><div id="cats"></div></nav>
-  <main id="main"></main>
+<aside class="sidebar">
+  <a class="brand" href="#/">SyntaxError</a>
+  <nav id="menu"></nav>
+</aside>
+<div class="content">
+  <main id="main"><div class="loading">불러오는 중…</div></main>
 </div>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
-const state = { categoryId: null, page: 0 };
+const SITE = 'SyntaxError';
+const AUTHOR = window.SITE_AUTHOR || 'hyey00n';
+const avatar = (size) => 'https://github.com/' + AUTHOR + '.png?size=' + size;
+let categories = [];
 
 async function api(path) {
   const res = await fetch(window.API_BASE + path);
@@ -57,74 +35,143 @@ async function api(path) {
 function el(tag, props, ...children) {
   const node = document.createElement(tag);
   Object.assign(node, props || {});
-  for (const c of children) node.append(c);
+  for (const c of children) if (c) node.append(c);
   return node;
 }
 
-async function loadCategories() {
-  const box = $('#cats');
-  box.replaceChildren();
-  const make = (label, id) => {
-    const b = el('button', { textContent: label, className: state.categoryId === id ? 'on' : '' });
-    b.onclick = () => { state.categoryId = id; state.page = 0; location.hash = '#/'; render(); loadCategories(); };
-    box.append(b);
-  };
-  make('전체', null);
-  (await api('/api/categories')).forEach((c) => make(c.name, c.id));
-}
+const fmtDate = (d) => d.replaceAll('-', '.');
 
-async function showList() {
-  const q = new URLSearchParams({ page: state.page, size: 20 });
-  if (state.categoryId !== null) q.set('categoryId', state.categoryId);
-  const data = await api('/api/posts?' + q);
-  const main = $('#main');
-  main.replaceChildren();
-  if (data.content.length === 0) { main.append(el('div', { className: 'empty', textContent: '글이 없어요.' })); return; }
-  for (const p of data.content) {
-    const a = el('a', { className: 'item', href: '#/post/' + p.id });
-    a.append(el('strong', { textContent: p.title }), el('small', { textContent: p.category + ' · ' + p.writtenOn }));
-    main.append(a);
+function setTitle(t) { document.title = t ? t + ' | ' + SITE : SITE; }
+
+function renderMenu(activeCategoryId) {
+  const nav = $('#menu');
+  nav.replaceChildren();
+  nav.append(el('a', { className: 'menu' + (activeCategoryId === 'home' ? ' active' : ''), href: '#/', textContent: '홈' }));
+  for (const c of categories) {
+    nav.append(el('a', {
+      className: 'menu' + (c.id === activeCategoryId ? ' active' : ''),
+      href: '#/c/' + c.id,
+      textContent: c.name,
+    }));
   }
-  const prev = el('button', { textContent: '이전', disabled: data.page === 0 });
-  const next = el('button', { textContent: '다음', disabled: data.page + 1 >= data.totalPages });
-  prev.onclick = () => { state.page--; showList(); };
-  next.onclick = () => { state.page++; showList(); };
-  main.append(el('div', { className: 'pager' }, prev, el('span', { textContent: (data.page + 1) + ' / ' + data.totalPages }), next));
 }
 
-function renderMarkdown(target, text) {
+function card(p, withChip) {
+  const meta = el('span', { className: 'post-meta' },
+    el('img', { className: 'mini-avatar', src: avatar(40), alt: '' }),
+    document.createTextNode(AUTHOR + ' · ' + fmtDate(p.writtenOn)));
+  return el('a', { className: 'post-card', href: '#/post/' + p.id },
+    withChip ? el('span', { className: 'post-chip', textContent: p.category }) : null,
+    el('span', { className: 'post-card-title', textContent: p.title }),
+    meta);
+}
+
+function highlight(root) {
+  if (!window.hljs) return;
+  root.querySelectorAll('pre code').forEach((b) => { try { window.hljs.highlightElement(b); } catch (_) {} });
+}
+
+function markdown(target, text) {
   if (window.marked && window.DOMPurify) {
-    target.innerHTML = DOMPurify.sanitize(marked.parse(text));
+    target.innerHTML = window.DOMPurify.sanitize(window.marked.parse(text));
+    highlight(target);
   } else {
     target.append(el('pre', { textContent: text }));
   }
 }
 
-async function showPost(id) {
-  const p = await api('/api/posts/' + id);
+async function showHome() {
+  const data = await api('/api/posts?page=0&size=10');
   const main = $('#main');
-  main.replaceChildren();
-  const back = el('button', { className: 'back', textContent: '← 목록' });
-  back.onclick = () => { location.hash = '#/'; };
-  const meta = el('div', { className: 'meta' });
-  meta.append(p.category + ' · ' + p.writtenOn + ' ');
-  p.tags.forEach((t) => meta.append(el('span', { className: 'chip', textContent: t })));
-  const body = el('div');
-  renderMarkdown(body, p.content);
-  main.append(back, el('article', {}, el('h1', { textContent: p.title }), meta, body));
+  main.className = 'home';
+  main.replaceChildren(
+    el('h1', { textContent: SITE }),
+    el('p', { textContent: '개발하면서 배운 것과 만든 것을 기록하는 곳입니다. (오타와 신택스 에러는 덤)' }),
+    el('h2', { textContent: '최근 글' }));
+  data.content.forEach((p) => main.append(card(p, true)));
+  if (data.content.length === 0) main.append(el('div', { className: 'empty-msg', textContent: '아직 글이 없어요.' }));
+  renderMenu('home');
+  setTitle('홈');
 }
 
-async function render() {
-  try {
-    const m = location.hash.match(/^#\/post\/(\d+)$/);
-    if (m) await showPost(m[1]); else await showList();
-  } catch (e) {
-    $('#main').replaceChildren(el('div', { className: 'empty', textContent: '불러오지 못했어요. (' + e.message + ')' }));
+async function showCategory(id) {
+  const category = categories.find((c) => c.id === id);
+  if (!category) throw new Error(404);
+  const main = $('#main');
+  main.className = '';
+  main.replaceChildren(el('h1', { textContent: category.name }));
+  renderMenu(id);
+  setTitle(category.name);
+  let page = 0;
+  const more = el('button', { className: 'more', type: 'button', textContent: '더 보기' });
+  async function load() {
+    const data = await api('/api/posts?categoryId=' + id + '&page=' + page + '&size=50');
+    more.remove();
+    data.content.forEach((p) => main.append(card(p, false)));
+    if (page === 0 && data.content.length === 0) main.append(el('div', { className: 'empty-msg', textContent: '아직 글이 없어요.' }));
+    if (data.page + 1 < data.totalPages) { page++; main.append(more); }
+  }
+  more.onclick = load;
+  await load();
+}
+
+async function showPost(id) {
+  const p = await api('/api/posts/' + id);
+  const category = categories.find((c) => c.name === p.category);
+  const body = el('div', { className: 'post-body' });
+  markdown(body, p.content);
+  const minutes = Math.floor(body.textContent.length / 500) + 1;
+
+  const tags = el('div', { className: 'tags' }, el('span', { className: 'tag', textContent: p.category }));
+  p.tags.forEach((t) => tags.append(el('span', { className: 'tag', textContent: t })));
+  const byline = el('div', { className: 'byline' },
+    el('img', { src: avatar(64), alt: '' }),
+    el('span', {}, el('strong', { textContent: AUTHOR }), document.createTextNode(minutes + ' min read · ' + fmtDate(p.writtenOn))));
+
+  const main = $('#main');
+  main.className = '';
+  main.replaceChildren(el('article', {}, tags, el('h1', { textContent: p.title }), byline, el('hr', { className: 'divider' }), body));
+  renderMenu(category ? category.id : null);
+  setTitle(p.title);
+
+  if (category) {
+    try {
+      const sib = await api('/api/posts?categoryId=' + category.id + '&page=0&size=50');
+      const list = sib.content.slice().sort((a, b) => a.writtenOn.localeCompare(b.writtenOn) || a.id - b.id);
+      const i = list.findIndex((x) => x.id === p.id);
+      if (i >= 0) {
+        const side = (x, cls, label) => x
+          ? el('a', { className: cls, href: '#/post/' + x.id }, el('small', { textContent: label }), el('span', { textContent: x.title }))
+          : el('span', { className: cls + ' empty' });
+        main.append(el('nav', { className: 'post-nav' },
+          side(list[i - 1], 'prev', '← 이전글'),
+          side(list[i + 1], 'next', '다음글 →')));
+      }
+    } catch (_) { /* 이전/다음 글을 못 불러와도 본문은 보여준다 */ }
   }
 }
 
-window.addEventListener('hashchange', render);
-loadCategories().then(render).catch(render);
+async function route() {
+  const hash = location.hash;
+  try {
+    let m;
+    if ((m = hash.match(/^#\/post\/(\d+)$/))) await showPost(Number(m[1]));
+    else if ((m = hash.match(/^#\/c\/(\d+)$/))) await showCategory(Number(m[1]));
+    else await showHome();
+  } catch (e) {
+    $('#main').replaceChildren(el('div', { className: 'empty-msg', textContent: '불러오지 못했어요. 서버가 켜져 있는지 확인해 주세요. (' + e.message + ')' }));
+  }
+  window.scrollTo(0, 0);
+}
+
+async function start() {
+  try { categories = await api('/api/categories'); } catch (_) { categories = []; }
+  renderMenu('home');
+  await route();
+}
+
+window.addEventListener('hashchange', route);
+start();
 </script>
 </body>
 </html>
