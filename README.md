@@ -17,14 +17,25 @@
 
 기술 선택 이유는 구현하면서 대안과 비교한 내용을 이 표에 계속 보완합니다.
 
+## 폴더 구조
+
+```
+syntaxerror-api
+├── backend     # Spring Boot API 서버, MySQL(Docker Compose), 테스트
+└── frontend    # 사용자 화면(index.html), 관리자 화면(admin.html) - 정적 파일
+```
+
+프론트는 정적 파일이라 서버와 따로 실행하고, API 주소는 `frontend/config.js` 한 곳에서 바꿉니다.
+
 ## 로컬에서 실행하기
 
-필요한 것: JDK 21, Docker
+필요한 것: JDK 21, Docker, python3(프론트 화면을 띄우는 용도)
 
 ```bash
-# 1. 환경변수 파일 만들기
+# 1. 백엔드 폴더로 이동해서 환경변수 파일 만들기
+cd backend
 cp .env.example .env
-#    .env 를 열어 DB_PASSWORD, DB_ROOT_PASSWORD 를 원하는 값으로 바꿉니다.
+#    .env 를 열어 비밀번호 값들을 원하는 값으로 바꿉니다.
 
 # 2. MySQL 실행
 docker compose up -d
@@ -43,14 +54,20 @@ curl http://localhost:8080/health
 
 DB에 연결하지 못하면 HTTP 503과 `{"status":"DOWN","db":"DOWN"}`을 반환합니다.
 
+다른 터미널에서 프론트 화면을 띄웁니다.
+
+```bash
+cd frontend
+python3 -m http.server 5500
+```
+
 ## 화면과 관리자
 
-서버를 켜면 같은 주소에서 두 화면을 볼 수 있습니다.
+- 사용자 화면: http://localhost:5500/  (글 목록, 카테고리, 본문 보기)
+- 관리자 화면: http://localhost:5500/admin.html  (로그인 후 글 작성·수정·삭제, 카테고리 추가)
 
-- 사용자 화면: http://localhost:8080/  (글 목록, 카테고리, 본문 보기)
-- 관리자 화면: http://localhost:8080/admin.html  (로그인 후 글 작성·수정·삭제, 카테고리 추가)
-
-관리자 로그인에는 `.env`의 세 값이 필요합니다. 값이 없으면 관리자 기능만 꺼진 채로 서버가 시작됩니다.
+화면의 주소(포트)는 서버의 `CORS_ALLOWED_ORIGINS` 설정에 있는 값만 API를 부를 수 있습니다.
+관리자 로그인에는 `backend/.env`의 세 값이 필요합니다. 값이 없으면 관리자 기능만 꺼진 채로 서버가 시작됩니다.
 
 ```
 ADMIN_USERNAME=admin
@@ -73,6 +90,7 @@ JWT_SECRET=...          # 32자 이상. openssl rand -base64 48 로 만들 수 �
 이미 DB에 있는 글은 건드리지 않아서, 관리자 화면에서 고친 내용이 보존됩니다.
 
 ```bash
+# backend 폴더에서 실행합니다.
 ./gradlew bootRun --args='--spring.profiles.active=import --spring.main.web-application-type=none --import.path=/경로/study-room'
 # 마크다운 내용으로 덮어쓰려면 --import.overwrite=true 를 추가합니다.
 ```
@@ -80,24 +98,25 @@ JWT_SECRET=...          # 32자 이상. openssl rand -base64 48 로 만들 수 �
 ## 테스트
 
 ```bash
+cd backend
 ./gradlew test
 ```
 
 `/health` 테스트는 DB 없이 실행됩니다.
 
-## 폴더 구조
+## 백엔드 내부 구조
 
 ```
-src/main/java/com/syntaxerror/api
+backend/src/main/java/com/syntaxerror/api
 ├── SyntaxerrorApiApplication.java
+├── CorsConfig.java # 프론트 주소에서 오는 요청 허용
 ├── health          # 서버·DB 상태 확인 API
 ├── post            # 글·카테고리·태그 조회와 관리 로직
 ├── admin           # 관리자 로그인(JWT)과 글 관리 API
 └── importer        # 마크다운 글을 DB로 옮기는 기능
-src/main/resources
+backend/src/main/resources
 ├── application.yml # 접속 정보는 환경변수로 받습니다.
-├── db/migration    # Flyway 테이블 정의
-└── static          # 사용자 화면(index.html), 관리자 화면(admin.html)
+└── db/migration    # Flyway 테이블 정의
 ```
 
 ## 로드맵

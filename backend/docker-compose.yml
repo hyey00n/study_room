@@ -1,3 +1,6 @@
+# 폴더 이름이 바뀌어도 같은 프로젝트(같은 DB 볼륨)로 인식하도록 이름을 고정한다.
+name: syntaxerror-api
+
 services:
   mysql:
     image: mysql:8.0
