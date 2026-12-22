@@ -1,0 +1,23 @@
+# main 에 올리거나 PR 을 만들 때마다 테스트를 자동으로 돌린다.
+# 테스트는 DB 없이 실행되도록 만들어져 있어서 MySQL 설정이 필요 없다.
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: 테스트 실행
+        run: ./gradlew test

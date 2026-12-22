@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 @WebMvcTest(LikeController.class)
 class LikeControllerTest {
@@ -51,5 +52,23 @@ class LikeControllerTest {
         mockMvc.perform(delete("/api/posts/1/like").param("visitorId", VISITOR))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.liked").value(false));
+    }
+
+    @Test
+    void 한_IP가_너무_자주_누르면_429를_돌려준다() throws Exception {
+        when(likeService.like(1L, VISITOR)).thenReturn(new LikeResponse(5, true));
+        // 다른 테스트의 횟수와 섞이지 않도록 이 테스트만 다른 IP 로 요청한다.
+        RequestPostProcessor fromOtherIp = request -> {
+            request.setRemoteAddr("10.0.0.99");
+            return request;
+        };
+
+        for (int i = 0; i < 30; i++) {
+            mockMvc.perform(put("/api/posts/1/like").param("visitorId", VISITOR).with(fromOtherIp))
+                    .andExpect(status().isOk());
+        }
+
+        mockMvc.perform(put("/api/posts/1/like").param("visitorId", VISITOR).with(fromOtherIp))
+                .andExpect(status().isTooManyRequests());
     }
 }
