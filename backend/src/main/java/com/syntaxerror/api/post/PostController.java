@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+/** 누구나 볼 수 있는 글 조회 API. 요청을 받아서 PostService 에 넘기기만 한다. */
 @RestController
 @RequestMapping("/api")
 public class PostController {

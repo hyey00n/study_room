@@ -7,6 +7,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+/** 관리자 아이디·비밀번호를 확인하고, 맞으면 로그인 토큰을 내준다. */
 @Service
 public class AdminAuthService {
 

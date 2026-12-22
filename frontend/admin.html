@@ -90,20 +90,24 @@
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
+// ── 기본 설정 ─────────────────────────────
+// 로그인 토큰은 브라우저 탭을 닫으면 사라지는 sessionStorage 에 보관한다.
 const KEY = 'syntaxerror-admin-token';
 let token = sessionStorage.getItem(KEY);
 let currentId = null;
 let page = 0;
 
-function say(text, isErr) { const m = $('#msg'); m.textContent = text; m.className = isErr ? 'err' : ''; }
+function showMessage(text, isErr) { const m = $('#msg'); m.textContent = text; m.className = isErr ? 'err' : ''; }
 
-async function call(method, path, body) {
+// ── 서버 요청 ─────────────────────────────
+// 서버 API 를 부르는 공통 함수. 로그인 토큰을 자동으로 붙이고, 실패하면 알기 쉬운 한글 메시지로 바꿔 던진다.
+async function callApi(method, path, body) {
   const res = await fetch(window.API_BASE + path, {
     method,
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
-  if (res.status === 401 && path !== '/api/admin/login') { logout(); throw new Error('로그인이 만료됐어요. 다시 로그인해 주세요.'); }
+  if (res.status === 401 && path !== '/api/admin/login') { doLogout(); throw new Error('로그인이 만료됐어요. 다시 로그인해 주세요.'); }
   if (!res.ok) {
     const byStatus = {
       400: '입력값을 확인해 주세요. (제목, 카테고리, 날짜, 본문은 필수예요)',
@@ -116,29 +120,31 @@ async function call(method, path, body) {
   return res.status === 204 ? null : res.json();
 }
 
+// ── 로그인 / 로그아웃 ─────────────────────
 function showApp(on) {
   $('#login').style.display = on ? 'none' : 'block';
   $('#app').style.display = on ? 'grid' : 'none';
   $('#logout').style.display = on ? 'inline-block' : 'none';
 }
 
-function logout() { token = null; sessionStorage.removeItem(KEY); showApp(false); }
+function doLogout() { token = null; sessionStorage.removeItem(KEY); showApp(false); }
 
 $('#login').addEventListener('submit', async (e) => {
   e.preventDefault();
   $('#loginMsg').textContent = '';
   try {
-    const r = await call('POST', '/api/admin/login', { username: $('#u').value, password: $('#p').value });
+    const r = await callApi('POST', '/api/admin/login', { username: $('#u').value, password: $('#p').value });
     token = r.token;
     sessionStorage.setItem(KEY, token);
     $('#p').value = '';
     await start();
   } catch (err) { $('#loginMsg').textContent = err.message; }
 });
-$('#logout').onclick = logout;
+$('#logout').onclick = doLogout;
 
+// ── 카테고리와 글 목록 ────────────────────
 async function loadCategories(selectId) {
-  const cats = await call('GET', '/api/categories');
+  const cats = await callApi('GET', '/api/categories');
   const sel = $('#cat');
   const keep = selectId ?? sel.value;
   sel.replaceChildren(...cats.map((c) => Object.assign(document.createElement('option'), { value: c.id, textContent: c.name })));
@@ -147,7 +153,7 @@ async function loadCategories(selectId) {
 
 async function loadList(reset) {
   if (reset) { page = 0; $('#list').replaceChildren(); }
-  const data = await call('GET', '/api/posts?size=30&page=' + page);
+  const data = await callApi('GET', '/api/posts?size=30&page=' + page);
   for (const p of data.content) {
     const b = document.createElement('button');
     b.className = 'row';
@@ -163,22 +169,24 @@ async function loadList(reset) {
 }
 $('#more').onclick = () => { page++; loadList(false); };
 
-function mark() {
+function highlightSelectedRow() {
   document.querySelectorAll('#list .row').forEach((r) => r.classList.toggle('on', Number(r.dataset.id) === currentId));
 }
 
-function blank() {
+// ── 글 편집 (새 글 / 열기 / 저장 / 삭제) ──
+// 편집 폼을 비워서 "새 글" 상태로 만든다.
+function clearForm() {
   currentId = null;
   $('#title').value = ''; $('#tags').value = ''; $('#content').value = '';
   $('#date').value = new Date().toISOString().slice(0, 10);
   $('#preview').style.display = 'none';
-  say('');
-  mark();
+  showMessage('');
+  highlightSelectedRow();
 }
-$('#newPost').onclick = blank;
+$('#newPost').onclick = clearForm;
 
 async function openPost(id) {
-  const p = await call('GET', '/api/posts/' + id);
+  const p = await callApi('GET', '/api/posts/' + id);
   currentId = p.id;
   $('#title').value = p.title;
   $('#date').value = p.writtenOn;
@@ -187,11 +195,11 @@ async function openPost(id) {
   const opt = [...$('#cat').options].find((o) => o.textContent === p.category);
   if (opt) $('#cat').value = opt.value;
   $('#preview').style.display = 'none';
-  say('');
-  mark();
+  showMessage('');
+  highlightSelectedRow();
 }
 
-function form() {
+function readForm() {
   return {
     title: $('#title').value.trim(),
     categoryId: Number($('#cat').value),
@@ -204,35 +212,35 @@ function form() {
 $('#save').onclick = async () => {
   try {
     const saved = currentId === null
-      ? await call('POST', '/api/admin/posts', form())
-      : await call('PUT', '/api/admin/posts/' + currentId, form());
+      ? await callApi('POST', '/api/admin/posts', readForm())
+      : await callApi('PUT', '/api/admin/posts/' + currentId, readForm());
     currentId = saved.id;
-    say('저장했어요.');
+    showMessage('저장했어요.');
     await loadList(true);
-    mark();
-  } catch (err) { say(err.message, true); }
+    highlightSelectedRow();
+  } catch (err) { showMessage(err.message, true); }
 };
 
 $('#del').onclick = async () => {
-  if (currentId === null) { say('삭제할 글을 먼저 선택해 주세요.', true); return; }
+  if (currentId === null) { showMessage('삭제할 글을 먼저 선택해 주세요.', true); return; }
   if (!confirm('이 글을 삭제할까요? 되돌릴 수 없어요.')) return;
   try {
-    await call('DELETE', '/api/admin/posts/' + currentId);
-    blank();
-    say('삭제했어요.');
+    await callApi('DELETE', '/api/admin/posts/' + currentId);
+    clearForm();
+    showMessage('삭제했어요.');
     await loadList(true);
-  } catch (err) { say(err.message, true); }
+  } catch (err) { showMessage(err.message, true); }
 };
 
 $('#addCat').onclick = async () => {
   const name = $('#newCat').value.trim();
   if (!name) return;
   try {
-    const c = await call('POST', '/api/admin/categories', { name });
+    const c = await callApi('POST', '/api/admin/categories', { name });
     $('#newCat').value = '';
     await loadCategories(c.id);
-    say('카테고리를 추가했어요.');
-  } catch (err) { say(err.message, true); }
+    showMessage('카테고리를 추가했어요.');
+  } catch (err) { showMessage(err.message, true); }
 };
 
 $('#previewBtn').onclick = () => {
@@ -242,13 +250,14 @@ $('#previewBtn').onclick = () => {
   else box.textContent = $('#content').value;
 };
 
+// ── 시작 ─────────────────────────────────
 async function start() {
   showApp(true);
   try {
     await loadCategories();
     await loadList(true);
-    blank();
-  } catch (err) { say(err.message, true); }
+    clearForm();
+  } catch (err) { showMessage(err.message, true); }
 }
 
 if (token) start(); else showApp(false);

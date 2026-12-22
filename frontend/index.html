@@ -20,12 +20,15 @@
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
 <script>
-const $ = (s) => document.querySelector(s);
+// ── 기본 설정 ─────────────────────────────
+const $ = (s) => document.querySelector(s); // 화면 요소 찾기 줄임말
 const SITE = 'SyntaxError';
 const AUTHOR = window.SITE_AUTHOR || 'hyey00n';
 const avatar = (size) => 'https://github.com/' + AUTHOR + '.png?size=' + size;
 let categories = [];
 
+// ── 도우미 함수 ───────────────────────────
+// 서버에서 JSON 을 받아온다. 실패하면 에러를 던진다.
 async function api(path) {
   const res = await fetch(window.API_BASE + path);
   if (!res.ok) throw new Error(res.status);
@@ -43,6 +46,8 @@ const fmtDate = (d) => d.replaceAll('-', '.');
 
 function setTitle(t) { document.title = t ? t + ' | ' + SITE : SITE; }
 
+// ── 화면 조각 그리기 ──────────────────────
+// 왼쪽 메뉴(홈 + 카테고리 목록). 지금 보는 곳은 active 로 표시한다.
 function renderMenu(activeCategoryId) {
   const nav = $('#menu');
   nav.replaceChildren();
@@ -80,6 +85,7 @@ function markdown(target, text) {
   }
 }
 
+// ── 화면 3개: 홈 / 카테고리 / 글 ──────────
 async function showHome() {
   const data = await api('/api/posts?page=0&size=10');
   const main = $('#main');
@@ -151,6 +157,10 @@ async function showPost(id) {
   }
 }
 
+// ── 주소(#/...)에 맞는 화면 고르기 ────────
+//   #/            → 홈
+//   #/c/숫자      → 카테고리 목록
+//   #/post/숫자   → 글 보기
 async function route() {
   const hash = location.hash;
   try {

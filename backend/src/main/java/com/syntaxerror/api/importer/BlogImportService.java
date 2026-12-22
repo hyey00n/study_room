@@ -56,6 +56,7 @@ public class BlogImportService {
         int created = 0;
         int updated = 0;
         int skipped = 0;
+        // 글 파일을 하나씩 읽어서 DB 에 넣는다
         for (Path file : markdownFiles(notesDir)) {
             String sourcePath = root.relativize(file).toString().replace('\\', '/');
             FrontMatter fm = parse(file, sourcePath);
@@ -64,12 +65,10 @@ public class BlogImportService {
             String parent = require(fm, "parent", sourcePath);
             LocalDate writtenOn = parseDate(require(fm, "date", sourcePath), sourcePath);
 
-            Category category = categoryRepository
-                    .findByName(parent)
-                    .orElseGet(() -> categoryRepository.save(
-                            new Category(parent, menuOrder.getOrDefault(parent, DEFAULT_SORT_ORDER))));
+            Category category = findOrCreateCategory(parent, menuOrder);
             Set<Tag> tags = findOrCreateTags(fm.values().get("category"));
 
+            // 이미 DB 에 있는 글인지 확인: 있고 덮어쓰기가 꺼져 있으면 건너뛴다
             Post post = postRepository.findBySourcePath(sourcePath).orElse(null);
             if (post != null && !overwrite) {
                 skipped++;
@@ -89,6 +88,15 @@ public class BlogImportService {
         return new Result(created, updated, skipped);
     }
 
+    /** 같은 이름의 카테고리가 있으면 그걸 쓰고, 없으면 메뉴 순서(nav_order)를 붙여 새로 만든다. */
+    private Category findOrCreateCategory(String name, Map<String, Integer> menuOrder) {
+        return categoryRepository
+                .findByName(name)
+                .orElseGet(() -> categoryRepository.save(
+                        new Category(name, menuOrder.getOrDefault(name, DEFAULT_SORT_ORDER))));
+    }
+
+    /** 태그 이름으로 태그를 찾고, 없으면 만든다. 비어 있거나 "기타" 면 태그를 달지 않는다. */
     private Set<Tag> findOrCreateTags(String tagName) {
         Set<Tag> tags = new LinkedHashSet<>();
         if (tagName != null && !tagName.isBlank() && !NO_TAG.equals(tagName)) {

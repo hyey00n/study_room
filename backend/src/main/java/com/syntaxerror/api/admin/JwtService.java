@@ -8,10 +8,15 @@ import java.util.Date;
 import javax.crypto.SecretKey;
 import org.springframework.stereotype.Component;
 
+/**
+ * 로그인 토큰(JWT)을 만들고 검사해요.
+ * 토큰은 "이 사람은 로그인했어요"라고 적힌 도장 찍힌 쪽지라고 생각하면 돼요.
+ */
 @Component
 public class JwtService {
 
-    private static final int MIN_SECRET_BYTES = 32;
+    private static final int MIN_SECRET_BYTES = 32; // 비밀키는 최소 32글자
+    private static final int DEFAULT_TOKEN_MINUTES = 120; // 설정이 없으면 2시간
 
     private final SecretKey key;
     private final Duration lifetime;
@@ -20,7 +25,7 @@ public class JwtService {
         String secret = properties.jwtSecret() == null ? "" : properties.jwtSecret();
         byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
         this.key = bytes.length >= MIN_SECRET_BYTES ? Keys.hmacShaKeyFor(bytes) : null;
-        this.lifetime = Duration.ofMinutes(properties.tokenMinutes() > 0 ? properties.tokenMinutes() : 120);
+        this.lifetime = Duration.ofMinutes(properties.tokenMinutes() > 0 ? properties.tokenMinutes() : DEFAULT_TOKEN_MINUTES);
     }
 
     public boolean isConfigured() {

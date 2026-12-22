@@ -18,6 +18,7 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
+/** 글 하나. DB 의 posts 표 한 줄과 1:1 로 대응한다. */
 @Entity
 @Table(name = "posts")
 public class Post {

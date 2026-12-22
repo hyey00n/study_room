@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+/** 글과 카테고리를 "쓰는" 기능 모음 (만들기, 고치기, 지우기). 관리자 API 가 사용한다. */
 @Service
 @Transactional
 public class PostWriteService {

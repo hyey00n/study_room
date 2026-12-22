@@ -8,11 +8,15 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/** 글을 "읽는" 기능 모음. (쓰기는 PostWriteService) */
 @Service
 @Transactional(readOnly = true)
 public class PostService {
 
     private static final int MAX_PAGE_SIZE = 50;
+    // 최신 글이 위로: 글 날짜 내림차순, 같은 날이면 나중에 만든 글이 먼저
+    private static final Sort NEWEST_FIRST =
+            Sort.by(Sort.Direction.DESC, "writtenOn").and(Sort.by(Sort.Direction.DESC, "id"));
 
     private final PostRepository postRepository;
     private final CategoryRepository categoryRepository;
@@ -22,11 +26,11 @@ public class PostService {
         this.categoryRepository = categoryRepository;
     }
 
+    /** 글 목록. categoryId 가 없으면 전체, 있으면 그 카테고리만 보여준다. */
     public PageResponse<PostSummaryResponse> list(Long categoryId, int page, int size) {
-        Pageable pageable = PageRequest.of(
-                Math.max(page, 0),
-                Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
-                Sort.by(Sort.Direction.DESC, "writtenOn").and(Sort.by(Sort.Direction.DESC, "id")));
+        int safePage = Math.max(page, 0); // 음수 페이지 방지
+        int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE); // 1 ~ 50개로 제한
+        Pageable pageable = PageRequest.of(safePage, safeSize, NEWEST_FIRST);
         Page<Post> posts = categoryId == null
                 ? postRepository.findAll(pageable)
                 : postRepository.findByCategoryId(categoryId, pageable);
