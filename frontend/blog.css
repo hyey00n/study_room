@@ -175,3 +175,57 @@ main > .post-card:hover { border-color: var(--accent); background: #202020; tran
 #chat-send { border: 0; border-radius: 10px; background: var(--accent); color: #fff; padding: 0 14px; font: inherit; font-size: 14px; cursor: pointer; }
 #chat-send:hover { background: #38b985; }
 @media (max-width: 500px) { #chat-panel { right: 16px; bottom: 84px; } #chat-toggle { right: 16px; bottom: 16px; } }
+
+/* ===== 이전 블로그의 풀이 실행기 · 용어 툴팁 · 하트 ===== */
+.tip { border-bottom: 1px dotted #8a8a8a; cursor: help; position: relative; }
+.tip::after { content: attr(data-tip); position: absolute; left: 0; bottom: calc(100% + 6px); width: max-content; max-width: 260px; padding: 8px 10px; border-radius: 8px; background: #2b2b2b; color: #eee; font-size: 13px; line-height: 1.5; font-weight: 400; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.4); opacity: 0; visibility: hidden; transition: opacity .15s; z-index: 20; pointer-events: none; }
+.tip:hover::after, .tip:focus::after { opacity: 1; visibility: visible; }
+/* 풀이 실행기 */
+.runner { margin: 12px 0 20px; }
+.runner-code { display: block; width: 100%; box-sizing: border-box; padding: 14px 16px; border: 1px solid #3a3a3a; border-radius: 8px; background: rgba(255,255,255,.04); color: inherit; font: 13px/20px Consolas, Menlo, monospace; tab-size: 4; resize: vertical; }
+.runner-code:focus { outline: none; border-color: #8a8a8a; }
+.runner-bar { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+.runner-bar button { padding: 6px 14px; border: 1px solid #3a3a3a; border-radius: 6px; background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.runner-bar button:hover { border-color: #8a8a8a; }
+.runner-bar .hint { margin-left: auto; font-size: 12px; color: #8a8a8a; }
+.runner-out { margin: 0; min-height: 44px; padding: 12px 16px; border-radius: 8px; background: #111; color: #d8d8d8; font: 13px/20px Consolas, Menlo, monospace; white-space: pre-wrap; }
+.runner-out .err { color: #ff7b72; }
+.runner-out .muted { color: #8a8a8a; }
+/* 풀이 실행기 */
+.runner-code { background: #0c0c0c; border-color: var(--line-2); border-radius: 10px; }
+.runner-code:focus { border-color: var(--accent); }
+.runner-bar button { border-color: var(--line-2); border-radius: 8px; color: var(--text); transition: background .15s, border-color .15s; }
+.runner-bar button:hover { border-color: var(--accent); background: var(--accent-bg); }
+.runner-out { background: #0c0c0c; border: 1px solid var(--line); border-radius: 10px; }
+.tip { border-bottom-color: var(--accent); }
+.tip::after { background: #242424; border: 1px solid var(--line-2); }
+/* 풀이 칸 저장 상태 */
+.runner-bar .hint { margin-left: 0; }
+.runner-bar .save-state { margin-left: auto; font-size: 12px; color: var(--dim); }
+.runner-bar .save-state.ok { color: var(--accent); }
+.runner-bar .save-state.bad { color: #ff7b72; }
+.runner-code::placeholder { color: var(--dim); }
+/* 내 풀이 / 참고 풀이 탭 */
+.solve { margin: 20px 0 8px; }
+.solve-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.solve-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 9px 18px; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; transition: color .15s; }
+.solve-tabs button:hover { color: var(--text); }
+.solve-tabs button.on { color: var(--accent); border-bottom-color: var(--accent); }
+.solve-pane { padding-top: 14px; }
+.solve-pane[hidden] { display: none; }
+.solve-pane > :first-child { margin-top: 0; }
+/* 내 풀이: 방문자는 읽기 전용 */
+.runner-code[readonly] { cursor: default; opacity: .92; }
+.runner-code[readonly]:focus { border-color: var(--line-2); }
+/* 주인장풀이: 아직 풀이 전 */
+.solve-pane .pending { margin: 0; padding: 18px 16px; color: var(--muted); background: var(--card); border: 1px dashed var(--line-2); border-radius: 8px; font-size: 14px; }
+/* 날짜 줄 오른쪽 도구: 좋아요 / 수정 */
+/* 툴팁 단어: 일반 글자보다 눈에 띄게 (은은한 딥그린) */
+.tip { color: #bfe8d3; background: var(--accent-bg); border-bottom: 1.5px dotted var(--accent); border-radius: 3px; padding: 0 2px; cursor: help; transition: background .15s, color .15s; }
+.tip:hover, .tip:focus { color: #e6fff3; background: rgba(47,168,116,.24); outline: none; }
+/* 날짜 줄 오른쪽: 하트 버튼과 개수 */
+.byline-tools { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.like { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; font-size: 17px; line-height: 1; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 50%; cursor: pointer; transition: color .15s, border-color .15s, background .15s; }
+.like:hover { color: var(--accent); border-color: var(--accent); }
+.like.on { color: #ff5a5f; border-color: #ff5a5f; }
+.like-count { min-width: 1ch; font-size: 14px; color: var(--muted); }

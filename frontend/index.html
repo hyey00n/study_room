@@ -121,6 +121,74 @@ async function showCategory(id) {
   await load();
 }
 
+// ── 용어 사전 (글 속 용어에 뜻풀이 말풍선) ──
+let glossaryPromise = null;
+function loadGlossary() {
+  if (!glossaryPromise) {
+    glossaryPromise = fetch('glossary.json').then((r) => r.json()).catch(() => ({}));
+  }
+  return glossaryPromise;
+}
+
+// ── 익명 하트 ──
+// 로그인 없이, 이 브라우저에서 처음 한 번 만든 임의의 번호(visitorId)로 "한 사람 한 하트"를 구분한다.
+function makeUuid() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));
+}
+
+function getVisitorId() {
+  try {
+    let id = localStorage.getItem('syntaxerror-visitor');
+    if (!id) {
+      id = makeUuid();
+      localStorage.setItem('syntaxerror-visitor', id);
+    }
+    return id;
+  } catch (_) {
+    return makeUuid(); // 브라우저 저장소를 못 쓰면 이번 방문 동안만 유효
+  }
+}
+
+// 하트 버튼과 개수를 만들어 돌려준다. 서버에서 상태를 못 받으면 아무것도 보여주지 않는다.
+function makeLikeTools(postId) {
+  const visitorId = getVisitorId();
+  const url = window.API_BASE + '/api/posts/' + postId;
+  const query = '?visitorId=' + encodeURIComponent(visitorId);
+
+  const heart = el('button', { className: 'like', type: 'button', title: '좋아요', textContent: '♡' });
+  const count = el('span', { className: 'like-count', textContent: '' });
+  const tools = el('div', { className: 'byline-tools' }, heart, count);
+  tools.hidden = true;
+
+  function paint(state) {
+    heart.classList.toggle('on', state.liked);
+    heart.textContent = state.liked ? '♥' : '♡';
+    heart.setAttribute('aria-pressed', String(state.liked));
+    count.textContent = state.count > 0 ? String(state.count) : '';
+  }
+
+  async function send(method, path) {
+    const res = await fetch(url + path + query, { method });
+    if (!res.ok) throw new Error(res.status);
+    return res.json();
+  }
+
+  send('GET', '/likes').then((state) => { paint(state); tools.hidden = false; }).catch(() => {});
+
+  let busy = false;
+  heart.onclick = async () => {
+    if (busy) return;
+    busy = true;
+    try {
+      const liked = heart.classList.contains('on');
+      paint(await send(liked ? 'DELETE' : 'PUT', '/like'));
+    } catch (_) { /* 실패하면 그대로 둔다 */ }
+    busy = false;
+  };
+  return tools;
+}
+
 async function showPost(id) {
   const p = await api('/api/posts/' + id);
   const category = categories.find((c) => c.name === p.category);
@@ -132,13 +200,18 @@ async function showPost(id) {
   p.tags.forEach((t) => tags.append(el('span', { className: 'tag', textContent: t })));
   const byline = el('div', { className: 'byline' },
     el('img', { src: avatar(64), alt: '' }),
-    el('span', {}, el('strong', { textContent: AUTHOR }), document.createTextNode(minutes + ' min read · ' + fmtDate(p.writtenOn))));
+    el('span', {}, el('strong', { textContent: AUTHOR }), document.createTextNode(minutes + ' min read · ' + fmtDate(p.writtenOn))),
+    makeLikeTools(p.id));
 
   const main = $('#main');
   main.className = '';
   main.replaceChildren(el('article', {}, tags, el('h1', { textContent: p.title }), byline, el('hr', { className: 'divider' }), body));
   renderMenu(category ? category.id : null);
   setTitle(p.title);
+
+  // 본문을 그린 뒤: 용어 뜻풀이 → "내 풀이" 탭 순서로 꾸민다
+  PostExtras.addGlossaryTips(body, await loadGlossary());
+  PostExtras.setupSolutions(body, 'post' + p.id);
 
   if (category) {
     try {
@@ -183,6 +256,7 @@ async function start() {
 window.addEventListener('hashchange', route);
 start();
 </script>
+<script src="post-extras.js"></script>
 <script src="chatbot.js"></script>
 </body>
 </html>
