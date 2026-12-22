@@ -36,7 +36,7 @@ class ChatServiceTest {
 
     @Test
     void 도움말을_물으면_있는_주제를_알려준다() {
-        when(categoryRepository.findAllByOrderBySortOrderAscNameAsc())
+        when(categoryRepository.findPublicCategories())
                 .thenReturn(List.of(AUTH, new Category("파이썬", 2)));
 
         String reply = chatService.reply("도움말").reply();
@@ -49,7 +49,7 @@ class ChatServiceTest {
     void 질문과_관련된_노트를_찾아서_추천한다() {
         Post jwt = new Post(AUTH, "JWT 구조", "auth/03.md", "JWT는 토큰이에요.", LocalDate.of(2026, 12, 1));
         Post session = new Post(AUTH, "세션 로그인", "auth/05.md", "쿠키에 담아요.", LocalDate.of(2026, 12, 2));
-        when(postRepository.findAllWithCategoryAndTags()).thenReturn(List.of(session, jwt));
+        when(postRepository.findAllPublicWithCategoryAndTags()).thenReturn(List.of(session, jwt));
 
         ChatResponse response = chatService.reply("JWT가 뭐야?");
 
@@ -60,8 +60,8 @@ class ChatServiceTest {
 
     @Test
     void 관련_노트가_없으면_없다고_말하고_주제를_안내한다() {
-        when(postRepository.findAllWithCategoryAndTags()).thenReturn(List.of());
-        when(categoryRepository.findAllByOrderBySortOrderAscNameAsc()).thenReturn(List.of(AUTH));
+        when(postRepository.findAllPublicWithCategoryAndTags()).thenReturn(List.of());
+        when(categoryRepository.findPublicCategories()).thenReturn(List.of(AUTH));
 
         ChatResponse response = chatService.reply("소켓");
 

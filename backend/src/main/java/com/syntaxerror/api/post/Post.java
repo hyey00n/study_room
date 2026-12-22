@@ -43,6 +43,10 @@ public class Post {
     @Column(name = "written_on", nullable = false)
     private LocalDate writtenOn;
 
+    // true 면 누구나 볼 수 있고, false 면 관리자만 볼 수 있다.
+    @Column(name = "is_public", nullable = false)
+    private boolean published = true;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -72,6 +76,10 @@ public class Post {
         this.title = title;
         this.contentMd = contentMd;
         this.writtenOn = writtenOn;
+    }
+
+    public void changeVisibility(boolean published) {
+        this.published = published;
     }
 
     @PrePersist
@@ -108,6 +116,10 @@ public class Post {
 
     public LocalDate getWrittenOn() {
         return writtenOn;
+    }
+
+    public boolean isPublished() {
+        return published;
     }
 
     public Set<Tag> getTags() {

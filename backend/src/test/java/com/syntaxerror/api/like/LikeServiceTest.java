@@ -24,7 +24,7 @@ class LikeServiceTest {
 
     @Test
     void 처음_누르면_하트가_저장되고_개수가_늘어난다() {
-        when(postRepository.existsById(1L)).thenReturn(true);
+        when(postRepository.existsByIdAndPublishedTrue(1L)).thenReturn(true);
         when(likeRepository.existsByPostIdAndVisitorId(1L, VISITOR)).thenReturn(false, true);
         when(likeRepository.countByPostId(1L)).thenReturn(1L);
 
@@ -37,7 +37,7 @@ class LikeServiceTest {
 
     @Test
     void 이미_눌렀으면_또_저장하지_않는다() {
-        when(postRepository.existsById(1L)).thenReturn(true);
+        when(postRepository.existsByIdAndPublishedTrue(1L)).thenReturn(true);
         when(likeRepository.existsByPostIdAndVisitorId(1L, VISITOR)).thenReturn(true);
         when(likeRepository.countByPostId(1L)).thenReturn(3L);
 
@@ -48,7 +48,7 @@ class LikeServiceTest {
 
     @Test
     void 취소하면_내_하트를_지운다() {
-        when(postRepository.existsById(1L)).thenReturn(true);
+        when(postRepository.existsByIdAndPublishedTrue(1L)).thenReturn(true);
 
         likeService.unlike(1L, VISITOR);
 
@@ -57,7 +57,7 @@ class LikeServiceTest {
 
     @Test
     void 없는_글이면_404용_예외를_던진다() {
-        when(postRepository.existsById(99L)).thenReturn(false);
+        when(postRepository.existsByIdAndPublishedTrue(99L)).thenReturn(false);
 
         assertThrows(PostNotFoundException.class, () -> likeService.like(99L, VISITOR));
     }

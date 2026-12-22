@@ -61,7 +61,7 @@ public class LikeService {
     }
 
     private void checkPostExists(Long postId) {
-        if (!postRepository.existsById(postId)) {
+        if (!postRepository.existsByIdAndPublishedTrue(postId)) { // 비공개 글에는 하트를 못 누른다
             throw new PostNotFoundException(postId);
         }
     }

@@ -8,7 +8,10 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 글을 "읽는" 기능 모음. (쓰기는 PostWriteService) */
+/**
+ * 글을 "읽는" 기능 모음. (쓰기는 PostWriteService)
+ * 사용자 화면용 메서드는 공개 글만, admin 으로 시작하는 메서드는 비공개 글까지 보여준다.
+ */
 @Service
 @Transactional(readOnly = true)
 public class PostService {
@@ -26,27 +29,52 @@ public class PostService {
         this.categoryRepository = categoryRepository;
     }
 
+    // ── 사용자 화면용 (공개 글만) ──
+
     /** 글 목록. categoryId 가 없으면 전체, 있으면 그 카테고리만 보여준다. */
     public PageResponse<PostSummaryResponse> list(Long categoryId, int page, int size) {
-        int safePage = Math.max(page, 0); // 음수 페이지 방지
-        int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE); // 1 ~ 50개로 제한
-        Pageable pageable = PageRequest.of(safePage, safeSize, NEWEST_FIRST);
+        Pageable pageable = pageable(page, size);
         Page<Post> posts = categoryId == null
-                ? postRepository.findAll(pageable)
-                : postRepository.findByCategoryId(categoryId, pageable);
+                ? postRepository.findByPublishedTrue(pageable)
+                : postRepository.findByCategoryIdAndPublishedTrue(categoryId, pageable);
         return PageResponse.from(posts.map(PostSummaryResponse::from));
     }
 
     public PostDetailResponse get(Long id) {
+        return postRepository
+                .findPublicDetailById(id)
+                .map(PostDetailResponse::from)
+                .orElseThrow(() -> new PostNotFoundException(id));
+    }
+
+    public List<CategoryResponse> categories() {
+        return categoryRepository.findPublicCategories().stream()
+                .map(CategoryResponse::from)
+                .toList();
+    }
+
+    // ── 관리자용 (비공개 글 포함) ──
+
+    public PageResponse<PostSummaryResponse> adminList(int page, int size) {
+        return PageResponse.from(postRepository.findAll(pageable(page, size)).map(PostSummaryResponse::from));
+    }
+
+    public PostDetailResponse adminGet(Long id) {
         return postRepository
                 .findDetailById(id)
                 .map(PostDetailResponse::from)
                 .orElseThrow(() -> new PostNotFoundException(id));
     }
 
-    public List<CategoryResponse> categories() {
+    public List<CategoryResponse> adminCategories() {
         return categoryRepository.findAllByOrderBySortOrderAscNameAsc().stream()
                 .map(CategoryResponse::from)
                 .toList();
+    }
+
+    private static Pageable pageable(int page, int size) {
+        int safePage = Math.max(page, 0); // 음수 페이지 방지
+        int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE); // 1 ~ 50개로 제한
+        return PageRequest.of(safePage, safeSize, NEWEST_FIRST);
     }
 }

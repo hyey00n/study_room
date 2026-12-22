@@ -64,7 +64,7 @@ public class ChatService {
             return ChatResponse.textOnly("검색할 단어를 찾지 못했어요. 궁금한 개념을 단어로 적어 주세요. 예: 세션, 해시, 소켓");
         }
 
-        List<NoteSearcher.Note> notes = postRepository.findAllWithCategoryAndTags().stream()
+        List<NoteSearcher.Note> notes = postRepository.findAllPublicWithCategoryAndTags().stream()
                 .map(ChatService::toNote)
                 .toList();
         List<NoteSearcher.Hit> hits = NoteSearcher.search(notes, keywords, MAX_RESULTS);
@@ -81,7 +81,7 @@ public class ChatService {
     }
 
     private String helpMessage() {
-        List<String> names = categoryRepository.findAllByOrderBySortOrderAscNameAsc().stream()
+        List<String> names = categoryRepository.findPublicCategories().stream()
                 .map(category -> category.getName())
                 .limit(MAX_SHOWN_CATEGORIES)
                 .toList();

@@ -26,7 +26,7 @@ class PostControllerTest {
     void 글_상세를_조회하면_200과_본문을_돌려준다() throws Exception {
         when(postService.get(1L))
                 .thenReturn(new PostDetailResponse(
-                        1L, "인코딩 · 해시 · bcrypt", "인증", List.of("인증"), "## 개념", LocalDate.of(2026, 12, 17)));
+                        1L, "인코딩 · 해시 · bcrypt", "인증", List.of("인증"), "## 개념", LocalDate.of(2026, 12, 17), true));
 
         mockMvc.perform(get("/api/posts/1"))
                 .andExpect(status().isOk())

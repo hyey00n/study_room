@@ -63,8 +63,11 @@ python3 -m http.server 5500
 
 ## 화면과 관리자
 
-- 사용자 화면: http://localhost:5500/  (글 목록, 카테고리, 본문 보기)
-- 관리자 화면: http://localhost:5500/admin.html  (로그인 후 글 작성·수정·삭제, 카테고리 추가)
+- 사용자 화면: http://localhost:5500/  (글 목록, 카테고리, 본문, 익명 하트, "내 풀이" 실행기, 용어 툴팁, 오른쪽 아래 챗봇)
+- 관리자 화면: http://localhost:5500/admin.html  (로그인 후 글 작성·수정·삭제, 카테고리 추가, 글마다 공개/비공개 체크)
+
+글마다 **공개 / 비공개**를 정할 수 있습니다. 비공개 글은 관리자 화면에서만 보이고,
+사용자 화면·검색·챗봇·하트·카테고리 목록에는 나오지 않습니다. (서버에서 걸러냅니다)
 
 화면의 주소(포트)는 서버의 `CORS_ALLOWED_ORIGINS` 설정에 있는 값만 API를 부를 수 있습니다.
 관리자 로그인에는 `backend/.env`의 세 값이 필요합니다. 값이 없으면 관리자 기능만 꺼진 채로 서버가 시작됩니다.
@@ -79,10 +82,18 @@ JWT_SECRET=...          # 32자 이상. openssl rand -base64 48 로 만들 수 �
 |---|---|---|---|
 | GET | /api/posts | 글 목록(페이지, categoryId 필터) | 불필요 |
 | GET | /api/posts/{id} | 글 상세(본문, 태그) | 불필요 |
-| GET | /api/categories | 카테고리 목록 | 불필요 |
+| GET | /api/categories | 카테고리 목록(공개 글이 있는 것만) | 불필요 |
+| POST | /api/chat | 챗봇: 질문 → 답과 추천 노트 | 불필요 |
+| GET | /api/posts/{id}/likes?visitorId= | 하트 개수와 내가 눌렀는지 | 불필요 |
+| PUT/DELETE | /api/posts/{id}/like?visitorId= | 하트 누르기·취소 (익명) | 불필요 |
 | POST | /api/admin/login | 로그인, 토큰 발급 | 불필요 |
-| POST/PUT/DELETE | /api/admin/posts | 글 작성·수정·삭제 | 필요 |
+| GET | /api/admin/posts, /api/admin/posts/{id}, /api/admin/categories | 비공개 글 포함 조회 | 필요 |
+| POST/PUT/DELETE | /api/admin/posts | 글 작성·수정·삭제 (`published`로 공개 여부) | 필요 |
 | POST | /api/admin/categories | 카테고리 추가 | 필요 |
+
+챗봇은 AI 모델 없이 규칙으로 동작합니다. 질문에서 핵심 단어를 뽑아(`KeywordExtractor`) 공개 글에
+점수를 매겨(`NoteSearcher`: 제목 10점, 태그 6점, 카테고리 4점, 본문 최대 5점) 관련 있는 순서로 추천합니다.
+하트는 로그인 없이 브라우저가 만든 임의의 번호로 "한 사람 한 하트"를 구분합니다.
 
 ## 기존 글 옮기기
 
@@ -111,7 +122,9 @@ backend/src/main/java/com/syntaxerror/api
 ├── SyntaxerrorApiApplication.java
 ├── CorsConfig.java # 프론트 주소에서 오는 요청 허용
 ├── health          # 서버·DB 상태 확인 API
-├── post            # 글·카테고리·태그 조회와 관리 로직
+├── post            # 글·카테고리·태그 조회와 관리 로직 (공개/비공개 포함)
+├── like            # 익명 하트
+├── chat            # 규칙 기반 챗봇 (단어 뽑기, 점수 검색, 답변 규칙)
 ├── admin           # 관리자 로그인(JWT)과 글 관리 API
 └── importer        # 마크다운 글을 DB로 옮기는 기능
 backend/src/main/resources
@@ -125,7 +138,8 @@ backend/src/main/resources
 - [x] 1단계: 기존 블로그 글을 DB로 옮기는 마이그레이션
 - [ ] 1단계: 실서버 배포
 - [ ] 2단계: 검색, 태그 필터, 페이지네이션
-- [ ] 3단계: 규칙 기반 "내 노트 도우미" 검색 챗봇
+- [x] 3단계: 규칙 기반 "내 노트 도우미" 검색 챗봇 (오른쪽 아래 창)
+- [x] 익명 하트, 글별 공개/비공개
 - [ ] (선택) 회원 전용 댓글
 
 ## 보안 메모

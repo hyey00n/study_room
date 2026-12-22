@@ -30,6 +30,7 @@ public class PostWriteService {
         Post post = new Post(
                 findCategory(request.categoryId()), request.title().trim(), null, request.content(), request.writtenOn());
         post.getTags().addAll(resolveTags(request.tags()));
+        post.changeVisibility(request.published() == null || request.published()); // 비어 있으면 공개
         postRepository.save(post);
         return PostDetailResponse.from(post);
     }
@@ -39,6 +40,9 @@ public class PostWriteService {
         post.update(findCategory(request.categoryId()), request.title().trim(), request.content(), request.writtenOn());
         post.getTags().clear();
         post.getTags().addAll(resolveTags(request.tags()));
+        if (request.published() != null) { // 비어 있으면 지금 상태를 그대로 둔다
+            post.changeVisibility(request.published());
+        }
         return PostDetailResponse.from(post);
     }
 

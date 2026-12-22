@@ -4,7 +4,13 @@ import java.time.LocalDate;
 import java.util.List;
 
 public record PostDetailResponse(
-        Long id, String title, String category, List<String> tags, String content, LocalDate writtenOn) {
+        Long id,
+        String title,
+        String category,
+        List<String> tags,
+        String content,
+        LocalDate writtenOn,
+        boolean published) {
 
     static PostDetailResponse from(Post post) {
         List<String> tagNames = post.getTags().stream().map(Tag::getName).sorted().toList();
@@ -14,6 +20,7 @@ public record PostDetailResponse(
                 post.getCategory().getName(),
                 tagNames,
                 post.getContentMd(),
-                post.getWrittenOn());
+                post.getWrittenOn(),
+                post.isPublished());
     }
 }

@@ -11,5 +11,6 @@ public record PostRequest(
         @NotNull Long categoryId,
         List<@NotBlank @Size(max = 100) String> tags,
         @NotBlank String content,
-        @NotNull LocalDate writtenOn) {
+        @NotNull LocalDate writtenOn,
+        Boolean published) { // 비어 있으면: 새 글은 공개, 고치는 글은 지금 상태 유지
 }
