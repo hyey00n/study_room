@@ -5,38 +5,53 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>관리자 · SyntaxError</title>
+<link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/nanum-square.css">
+<link rel="stylesheet" href="blog.css">
 <style>
-  :root { --fg:#1f2328; --muted:#656d76; --line:#d8dee4; --accent:#0969da; --danger:#cf222e; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; color:var(--fg); line-height:1.6; }
-  header { border-bottom:1px solid var(--line); padding:14px 24px; display:flex; justify-content:space-between; align-items:center; }
-  header strong { font-size:18px; }
-  button { font:inherit; border:1px solid var(--line); background:#fff; border-radius:6px; padding:6px 14px; cursor:pointer; }
-  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
-  button.danger { color:var(--danger); border-color:var(--danger); }
-  input, select, textarea { font:inherit; width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; }
-  textarea { min-height:340px; font-family:ui-monospace,Menlo,monospace; font-size:13px; }
-  label { display:block; font-size:13px; color:var(--muted); margin:12px 0 4px; }
-  #login { max-width:340px; margin:80px auto; padding:0 16px; }
-  #app { display:none; grid-template-columns:300px 1fr; gap:24px; padding:24px; max-width:1200px; margin:0 auto; }
-  #list { border:1px solid var(--line); border-radius:8px; max-height:78vh; overflow:auto; }
-  #list button.row { display:block; width:100%; text-align:left; border:0; border-bottom:1px solid var(--line); border-radius:0; padding:8px 12px; font-size:14px; }
-  #list button.row.on { background:#eaf2fc; }
-  #list small { color:var(--muted); display:block; }
-  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-  .actions { display:flex; gap:8px; margin-top:16px; align-items:center; }
-  #msg { color:var(--muted); font-size:14px; }
-  #msg.err { color:var(--danger); }
-  #preview { border:1px solid var(--line); border-radius:8px; padding:8px 16px; margin-top:12px; display:none; }
-  #preview pre { background:#f6f8fa; padding:10px; border-radius:6px; overflow:auto; }
-  @media (max-width:800px) { #app { grid-template-columns:1fr; } }
+  body { display: block; max-width: 1200px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; padding: 22px 28px; border-bottom: 1px solid var(--line); }
+  .topbar .brand { margin: 0; }
+  .topbar .tools { display: flex; align-items: center; gap: 14px; font-size: 14px; color: var(--muted); }
+  .topbar .tools a { color: var(--muted); text-decoration: none; }
+  .topbar .tools a:hover { color: var(--accent); }
+  .badge { font-size: 12px; color: var(--accent); background: var(--accent-bg); border-radius: 999px; padding: 3px 10px; }
+  button { font: inherit; font-size: 14px; color: var(--text); background: transparent; border: 1px solid var(--line-2); border-radius: 8px; padding: 7px 14px; cursor: pointer; transition: border-color .15s, background .15s, color .15s; }
+  button:hover { border-color: var(--accent); background: var(--accent-bg); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: #38b985; border-color: #38b985; }
+  button.danger { color: #ff7b72; border-color: rgba(255,123,114,.5); }
+  button.danger:hover { background: rgba(255,123,114,.12); border-color: #ff7b72; }
+  input, select, textarea { font: inherit; font-size: 14px; width: 100%; padding: 9px 12px; color: var(--text); background: #0c0c0c; border: 1px solid var(--line-2); border-radius: 10px; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  textarea { min-height: 380px; font-family: Consolas, Menlo, "D2Coding", monospace; font-size: 13px; line-height: 1.6; resize: vertical; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 6px; }
+  #login { max-width: 360px; margin: 90px auto; padding: 28px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  #login h2 { margin: 0 0 4px; font-size: 20px; color: #fff; }
+  #app { display: none; grid-template-columns: 300px minmax(0,1fr); gap: 28px; padding: 28px; }
+  #list { border: 1px solid var(--line); border-radius: 12px; background: var(--card); max-height: 76vh; overflow: auto; }
+  #list button.row { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 11px 14px; font-size: 14px; background: transparent; color: var(--text); }
+  #list button.row:last-child { border-bottom: 0; }
+  #list button.row:hover { background: rgba(255,255,255,.05); }
+  #list button.row.on { background: var(--accent-bg); color: var(--accent); }
+  #list small { color: var(--dim); display: block; margin-top: 2px; font-size: 12px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .actions { display: flex; gap: 8px; margin-top: 16px; align-items: center; flex-wrap: wrap; }
+  #msg { color: var(--accent); font-size: 14px; }
+  #msg.err, .err { color: #ff7b72; }
+  #loginMsg { font-size: 13px; }
+  #preview { border: 1px solid var(--line); border-radius: 12px; padding: 12px 22px; margin-top: 14px; display: none; background: var(--card); }
+  #preview.post-body { max-width: none; }
+  @media (max-width: 800px) { #app { grid-template-columns: 1fr; padding: 18px; } .topbar { padding: 16px 18px; } .row2 { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
-<header><strong>관리자</strong><span><a href="index.html" target="_blank">블로그 보기</a> <button id="logout" style="display:none">로그아웃</button></span></header>
+<header class="topbar">
+  <a class="brand" href="index.html" target="_blank" title="블로그 보기">SyntaxError</a>
+  <span class="tools"><span class="badge">관리자</span><a href="index.html" target="_blank">블로그 보기</a> <button id="logout" style="display:none">로그아웃</button></span>
+</header>
 
 <form id="login">
-  <h2>로그인</h2>
+  <h2>관리자 로그인</h2>
   <label for="u">아이디</label><input id="u" autocomplete="username" required>
   <label for="p">비밀번호</label><input id="p" type="password" autocomplete="current-password" required>
   <div class="actions"><button class="primary" type="submit">로그인</button><span id="loginMsg" class="err"></span></div>
@@ -60,7 +75,7 @@
     </div>
     <label for="tags">태그 (쉼표로 구분)</label><input id="tags" placeholder="예: 인증, JWT">
     <label for="content">본문 (마크다운)</label><textarea id="content"></textarea>
-    <div id="preview"></div>
+    <div id="preview" class="post-body"></div>
     <div class="actions">
       <button id="save" class="primary">저장</button>
       <button id="previewBtn" type="button">미리보기</button>
