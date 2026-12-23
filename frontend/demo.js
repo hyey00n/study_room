@@ -99,7 +99,7 @@
     if (['도움말', '사용법', '뭐 할 수', '무엇을 할 수', '뭘 할 수', 'help', '카테고리', '주제', '목록'].some((w) => text.includes(w))) return { reply: help, results: [] };
     const letters = text.replace(/[^a-z0-9가-힣ㄱ-ㅎ]/g, '');
     if (['hi', 'hello', 'hey'].includes(letters) || (letters.length <= 10 && ['안녕', '반가', 'ㅎㅇ', '하이', '헬로'].some((w) => letters.startsWith(w)))) {
-      return { reply: '안녕하세요! 저는 이 블로그의 노트에서 답을 찾아주는 도우미예요. 궁금한 개념을 입력해 보세요. 예: 해시가 뭐야? / JWT 알려줘', results: [] };
+      return { reply: '안녕하세요! 저는 이 블로그의 노트로 알려주는 노트쌤이에요. 궁금한 개념을 입력해 보세요. 예: 해시가 뭐야? / JWT 알려줘', results: [] };
     }
     const keywords = extractKeywords(message);
     if (keywords.length === 0) return { reply: '검색할 단어를 찾지 못했어요. 궁금한 개념을 단어로 적어 주세요. 예: 세션, 해시, 소켓', results: [] };

@@ -12,7 +12,7 @@ import java.util.Set;
 import org.springframework.stereotype.Service;
 
 /**
- * "내 노트 도우미". 노트를 찾는 건 규칙(점수)으로 하고, 설명만 (키가 있을 때) AI 가 도와줘요.
+ * 챗봇 "노트쌤". 노트를 찾는 건 규칙(점수)으로 하고, 설명만 (키가 있을 때) AI 가 도와줘요.
  *
  * 질문을 받으면 위에서부터 차례로 확인해요.
  *  1. 고맙다는 말   → 인사로 답해요
@@ -60,7 +60,7 @@ public class ChatService {
             return ChatResponse.textOnly(helpMessage());
         }
         if (isGreeting(text)) {
-            return ChatResponse.textOnly("안녕하세요! 저는 이 블로그의 노트에서 답을 찾아주는 도우미예요. "
+            return ChatResponse.textOnly("안녕하세요! 저는 이 블로그의 노트로 알려주는 노트쌤이에요. "
                     + "궁금한 개념을 입력해 보세요. 예: 해시가 뭐야? / JWT 알려줘");
         }
         return searchNotes(message.trim(), clientId);
