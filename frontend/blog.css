@@ -227,7 +227,7 @@ main > .post-card:hover { border-color: var(--accent); background: #202020; tran
 .runner-code[readonly] { cursor: default; opacity: .92; }
 .runner-code[readonly]:focus { border-color: var(--line-2); }
 /* 주인장풀이: 아직 풀이 전 */
-.solve-pane .pending { margin: 0; padding: 18px 16px; color: var(--muted); background: var(--card); border: 1px dashed var(--line-2); border-radius: 8px; font-size: 14px; }
+.pending { margin: 0; padding: 18px 16px; color: var(--muted); background: var(--card); border: 1px dashed var(--line-2); border-radius: 8px; font-size: 14px; }
 /* 날짜 줄 오른쪽 도구: 좋아요 / 수정 */
 /* 툴팁 단어: 일반 글자보다 눈에 띄게 (은은한 딥그린) */
 .tip { color: #bfe8d3; background: var(--accent-bg); border-bottom: 1.5px dotted var(--accent); border-radius: 3px; padding: 0 2px; cursor: help; transition: background .15s, color .15s; }
