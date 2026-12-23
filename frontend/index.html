@@ -152,10 +152,27 @@ function getVisitorId() {
   }
 }
 
+// 데모(GitHub Pages)에는 서버가 없어서 하트를 이 브라우저에만 저장한다.
+// 글 번호는 노트가 늘거나 줄면 바뀌므로 "카테고리/제목"으로 구분한다.
+const DEMO_LIKES_KEY = 'study-room-demo-likes';
+function readDemoLikes() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(DEMO_LIKES_KEY));
+    return Array.isArray(saved) ? saved : [];
+  } catch (_) {
+    return [];
+  }
+}
+function saveDemoLike(key, liked) {
+  const likes = readDemoLikes().filter((k) => k !== key);
+  if (liked) likes.push(key);
+  try { localStorage.setItem(DEMO_LIKES_KEY, JSON.stringify(likes)); } catch (_) { /* 저장을 못 해도 화면 표시는 바꾼다 */ }
+}
+
 // 하트 버튼과 개수를 만들어 돌려준다. 서버에서 상태를 못 받으면 아무것도 보여주지 않는다.
-function makeLikeTools(postId) {
+function makeLikeTools(post) {
   const visitorId = getVisitorId();
-  const url = window.API_BASE + '/api/posts/' + postId;
+  const url = window.API_BASE + '/api/posts/' + post.id;
   const query = '?visitorId=' + encodeURIComponent(visitorId);
 
   const heart = el('button', { className: 'like', type: 'button', title: '좋아요', textContent: '♡' });
@@ -176,8 +193,19 @@ function makeLikeTools(postId) {
     return res.json();
   }
 
-  // 데모에는 서버가 없어서 좋아요를 보여주지 않는다
-  if (window.DEMO_MODE) return tools;
+  // 데모: 개수는 셀 수 없으니 내가 눌렀는지만 보여준다
+  if (window.DEMO_MODE) {
+    const key = post.category + '/' + post.title;
+    paint({ liked: readDemoLikes().includes(key), count: 0 });
+    tools.hidden = false;
+    heart.onclick = () => {
+      const liked = !heart.classList.contains('on');
+      saveDemoLike(key, liked);
+      paint({ liked, count: 0 });
+    };
+    return tools;
+  }
+
   send('GET', '/likes').then((state) => { paint(state); tools.hidden = false; }).catch(() => {});
 
   let busy = false;
@@ -205,7 +233,7 @@ async function showPost(id) {
   const byline = el('div', { className: 'byline' },
     el('img', { src: avatar(64), alt: '' }),
     el('span', {}, el('strong', { textContent: AUTHOR }), document.createTextNode(minutes + ' min read · ' + fmtDate(p.writtenOn))),
-    makeLikeTools(p.id));
+    makeLikeTools(p));
 
   const main = $('#main');
   main.className = '';
