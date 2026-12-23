@@ -1,7 +1,8 @@
 """노트(.md) 폴더를 읽어서 서버 없이 볼 수 있는 데모용 데이터(frontend/data/notes.json)를 만든다.
 
-사용법:  python3 scripts/build_demo_data.py <노트 저장소 폴더>
-         (그 폴더 안에 notes/ 와 menus/ 가 있어야 한다)
+사용법:  python3 scripts/build_demo_data.py <노트가 있는 폴더>   (예: 저장소 맨 위 폴더 .)
+         그 폴더 안의 notes/(글)와 menus/(카테고리 순서)를 읽는다.
+         GitHub Pages 배포 때 자동으로 실행되어서, 만들어진 data/notes.json 은 저장소에 올리지 않는다.
 
 글 머리말(---)을 읽는 규칙은 백엔드의 글 이전 기능(BlogImportService)과 같다.
   title → 제목, parent → 카테고리, date → 날짜, category → 태그("기타"는 태그 없음)
@@ -47,9 +48,10 @@ def read_menu_order(menus_dir):
 
 def main(root):
     root = Path(root)
-    menu_order = read_menu_order(root / "menus")
+    menu_order = read_menu_order(root / "menus") if (root / "menus").is_dir() else {}
     posts = []
-    for file in sorted((root / "notes").rglob("*.md")):
+    # notes 폴더가 아직 없으면 글 0개짜리 데이터를 만든다 (화면에는 "아직 글이 없어요"가 보인다)
+    for file in sorted((root / "notes").rglob("*.md")) if (root / "notes").is_dir() else []:
         values, body = split_front_matter(file.read_text(encoding="utf-8"))
         tag = values.get("category", "")
         posts.append({
