@@ -22,10 +22,27 @@
 ```
 study_room
 ├── backend     # Spring Boot API 서버, MySQL(Docker Compose), 테스트
-└── frontend    # 사용자 화면(index.html), 관리자 화면(admin.html) - 정적 파일
+├── frontend    # 사용자 화면(index.html), 관리자 화면(admin.html) - 정적 파일
+│   └── data    # 서버 없이 보는 데모용 글 데이터(notes.json)
+└── scripts     # 데모용 글 데이터를 만드는 스크립트
 ```
 
 프론트는 정적 파일이라 서버와 따로 실행하고, API 주소는 `frontend/config.js` 한 곳에서 바꿉니다.
+
+## 서버 없이 보기 (데모)
+
+[https://hyey00n.github.io/study_room/](https://hyey00n.github.io/study_room/)
+
+글 목록·카테고리·글 읽기와 규칙 기반 챗봇(키워드로 노트 찾기)을 서버 없이 볼 수 있습니다.
+데모는 `frontend/data/notes.json` 을 읽고, 주소가 `github.io` 일 때 자동으로 데모 모드가 됩니다.
+좋아요, 관리자 기능, AI 설명은 API 서버가 있어야 동작해서 데모에서는 빠져 있습니다.
+
+내 컴퓨터에서 데모 모드를 확인하려면 `frontend` 폴더에서 `python3 -m http.server 5500` 을 실행하고
+`http://localhost:5500/?demo` 로 접속합니다. 글 데이터는 노트 폴더(`notes/`, `menus/`)가 있는 곳을 넘겨서 다시 만듭니다.
+
+```
+python3 scripts/build_demo_data.py <노트 폴더>
+```
 
 ## 로컬에서 실행하기
 
