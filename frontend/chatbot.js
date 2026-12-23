@@ -4,9 +4,20 @@
 (function () {
   const API = window.API_BASE;
 
+  // 로봇 얼굴 아이콘 (흰색 그림, 눈과 화면 안쪽은 버튼의 초록색이 비친다)
+  const ROBOT_ICON = `<svg viewBox="150 135 312 283" fill="#fff">
+    <circle cx="306" cy="161" r="16.5"/>
+    <path d="M302 174h8l4 24h-16z"/>
+    <path d="M270 208c8-9 20-13 36-13s28 4 36 13z"/>
+    <path d="M190 264c-20 0-29 14-29 42s9 41 29 41zM422 264c20 0 29 14 29 42s-9 41-29 41z"/>
+    <path fill-rule="evenodd" d="M306 205c91 0 126 26 126 101s-35 102-126 102-126-27-126-102 35-101 126-101zM306 235c-76 0-97 17-97 71s21 71 97 71 97-17 97-71-21-71-97-71z"/>
+    <rect x="251" y="287" width="25" height="38" rx="12.5"/>
+    <rect x="336" y="287" width="25" height="38" rx="12.5"/>
+  </svg>`;
+
   // ── 1) 화면 뼈대 만들기 ─────────────────────────────
   const button = el('button', { id: 'chat-toggle', type: 'button', title: '내 노트 도우미', 'aria-label': '챗봇 열기' },
-    el('span', { className: 'chat-toggle-icon', 'aria-hidden': 'true' }, '🐥'));
+    el('span', { className: 'chat-toggle-icon', 'aria-hidden': 'true', innerHTML: ROBOT_ICON }));
   const messages = el('div', { id: 'chat-messages', 'aria-live': 'polite' });
   const input = el('input', { id: 'chat-input', type: 'text', maxLength: 200, placeholder: '궁금한 개념을 입력하세요', autocomplete: 'off' });
   const sendButton = el('button', { id: 'chat-send', type: 'submit' }, '보내기');
