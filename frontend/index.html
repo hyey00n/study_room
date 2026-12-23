@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SyntaxError</title>
+<title>Study Room</title>
 <link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/nanum-square.css">
 <link rel="stylesheet" href="blog.css">
 </head>
 <body>
 <aside class="sidebar">
-  <a class="brand" href="#/">SyntaxError</a>
+  <a class="brand" href="#/">Study Room</a>
   <nav id="menu"></nav>
 </aside>
 <div class="content">
@@ -22,7 +22,7 @@
 <script>
 // ── 기본 설정 ─────────────────────────────
 const $ = (s) => document.querySelector(s); // 화면 요소 찾기 줄임말
-const SITE = 'SyntaxError';
+const SITE = 'Study Room';
 const AUTHOR = window.SITE_AUTHOR || 'hyey00n';
 const avatar = (size) => 'https://github.com/' + AUTHOR + '.png?size=' + size;
 let categories = [];
@@ -139,10 +139,10 @@ function makeUuid() {
 
 function getVisitorId() {
   try {
-    let id = localStorage.getItem('syntaxerror-visitor');
+    let id = localStorage.getItem('study-room-visitor');
     if (!id) {
       id = makeUuid();
-      localStorage.setItem('syntaxerror-visitor', id);
+      localStorage.setItem('study-room-visitor', id);
     }
     return id;
   } catch (_) {

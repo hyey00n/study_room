@@ -1,10 +1,10 @@
 spring:
   application:
-    name: syntaxerror-api
+    name: study_room
   datasource:
     # 접속 정보는 환경변수로 받는다. 값은 .env 파일에 둔다(저장소에 올리지 않는다).
-    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:syntaxerror}?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
-    username: ${DB_USER:syntaxerror}
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:study_room}?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+    username: ${DB_USER:study_room}
     password: ${DB_PASSWORD:}
   jpa:
     hibernate:

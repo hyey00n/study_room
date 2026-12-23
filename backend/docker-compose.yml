@@ -1,15 +1,15 @@
 # 폴더 이름이 바뀌어도 같은 프로젝트(같은 DB 볼륨)로 인식하도록 이름을 고정한다.
-name: syntaxerror-api
+name: study_room
 
 services:
   mysql:
     image: mysql:8.0
-    container_name: syntaxerror-mysql
+    container_name: study_room-mysql
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?.env 파일에 DB_ROOT_PASSWORD를 설정하세요}
-      MYSQL_DATABASE: ${DB_NAME:-syntaxerror}
-      MYSQL_USER: ${DB_USER:-syntaxerror}
+      MYSQL_DATABASE: ${DB_NAME:-study_room}
+      MYSQL_USER: ${DB_USER:-study_room}
       MYSQL_PASSWORD: ${DB_PASSWORD:?.env 파일에 DB_PASSWORD를 설정하세요}
       TZ: Asia/Seoul
     command:

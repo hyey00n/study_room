@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>관리자 · SyntaxError</title>
+<title>관리자 · Study Room</title>
 <link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/nanum-square.css">
 <link rel="stylesheet" href="blog.css">
 <style>
@@ -49,7 +49,7 @@
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="index.html" target="_blank" title="블로그 보기">SyntaxError</a>
+  <a class="brand" href="index.html" target="_blank" title="블로그 보기">Study Room</a>
   <span class="tools"><span class="badge">관리자</span><a href="index.html" target="_blank">블로그 보기</a> <button id="logout" style="display:none">로그아웃</button></span>
 </header>
 
@@ -96,7 +96,7 @@
 const $ = (s) => document.querySelector(s);
 // ── 기본 설정 ─────────────────────────────
 // 로그인 토큰은 브라우저 탭을 닫으면 사라지는 sessionStorage 에 보관한다.
-const KEY = 'syntaxerror-admin-token';
+const KEY = 'study-room-admin-token';
 let token = sessionStorage.getItem(KEY);
 let currentId = null;
 let page = 0;

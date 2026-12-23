@@ -1,6 +1,6 @@
-# syntaxerror-api
+# study_room
 
-공부 기록 블로그 [SyntaxError](https://hyey00n.github.io/study-room/)의 백엔드 API 서버입니다.
+공부 기록 블로그 Study Room의 백엔드 API 서버입니다.
 지금은 정적 파일로 되어 있는 글을 DB로 옮기고, 로그인·검색·글 관리 기능을 제공하는 것이 목표입니다.
 
 > 진행 상태: 글 조회 API, 관리자 로그인(JWT), 글·카테고리 관리 API, 기존 글 이전 기능, 기본 화면(사용자·관리자)까지 만들었습니다. 아직 로컬에서만 실행합니다.
@@ -20,7 +20,7 @@
 ## 폴더 구조
 
 ```
-syntaxerror-api
+study_room
 ├── backend     # Spring Boot API 서버, MySQL(Docker Compose), 테스트
 └── frontend    # 사용자 화면(index.html), 관리자 화면(admin.html) - 정적 파일
 ```
@@ -129,8 +129,8 @@ cd backend
 ## 백엔드 내부 구조
 
 ```
-backend/src/main/java/com/syntaxerror/api
-├── SyntaxerrorApiApplication.java
+backend/src/main/java/com/studyroom/api
+├── StudyRoomApplication.java
 ├── CorsConfig.java # 프론트 주소에서 오는 요청 허용
 ├── health          # 서버·DB 상태 확인 API
 ├── post            # 글·카테고리·태그 조회와 관리 로직 (공개/비공개 포함)
