@@ -62,13 +62,18 @@
     waiting = true;
     const typing = addBotBubble('…');
     try {
-      const res = await fetch(API + '/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text }),
-      });
-      if (!res.ok) throw new Error(res.status);
-      const data = await res.json();
+      let data;
+      if (window.DEMO_MODE) {
+        data = await window.demoChat(text);
+      } else {
+        const res = await fetch(API + '/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: text }),
+        });
+        if (!res.ok) throw new Error(res.status);
+        data = await res.json();
+      }
       typing.remove();
       addBotBubble(data.reply, data.results);
     } catch (err) {
@@ -112,8 +117,9 @@
     const chips = el('div', { className: 'chat-chips' });
     chips.append(chip('도움말'));
     try {
-      const res = await fetch(API + '/api/categories');
-      const categories = await res.json();
+      const categories = window.DEMO_MODE
+        ? await window.demoApi('/api/categories')
+        : await (await fetch(API + '/api/categories')).json();
       for (const c of categories.slice(0, 4)) chips.append(chip(c.name));
     } catch (err) {
       // 카테고리를 못 불러와도 챗봇은 쓸 수 있다
