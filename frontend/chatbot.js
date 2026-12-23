@@ -5,7 +5,8 @@
   const API = window.API_BASE;
 
   // ── 1) 화면 뼈대 만들기 ─────────────────────────────
-  const button = el('button', { id: 'chat-toggle', type: 'button', title: '내 노트 도우미', 'aria-label': '챗봇 열기' }, '💬');
+  const button = el('button', { id: 'chat-toggle', type: 'button', title: '내 노트 도우미', 'aria-label': '챗봇 열기' },
+    el('span', { className: 'chat-toggle-icon', 'aria-hidden': 'true' }, '🐥'));
   const messages = el('div', { id: 'chat-messages', 'aria-live': 'polite' });
   const input = el('input', { id: 'chat-input', type: 'text', maxLength: 200, placeholder: '궁금한 개념을 입력하세요', autocomplete: 'off' });
   const sendButton = el('button', { id: 'chat-send', type: 'submit' }, '보내기');

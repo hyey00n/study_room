@@ -1,5 +1,5 @@
 // 데모 모드: 서버 없이 frontend/data/notes.json 만으로 화면과 챗봇을 돌린다. (GitHub Pages 용)
-// 서버(API)가 하는 일 중 "읽기"만 흉내 낸다. 좋아요와 관리자 기능은 데모에 없다.
+// 서버(API)가 하는 일 중 "읽기"만 흉내 낸다. 하트는 index.html 에서 브라우저에 저장하고, 관리자 기능은 데모에 없다.
 (function () {
   let dataPromise = null;
   function load() {
