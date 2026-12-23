@@ -275,6 +275,12 @@ window.PostExtras = (function () {
       let missingLibrary = false;
       if (!python.ready) addLine('파이썬을 불러오는 중이에요 (처음 한 번만 몇 초 걸려요)...', 'muted');
 
+      // 'start' 가 바로 올 수 있으므로, 이 타이머는 실행을 요청하기 전에 걸어야 해요.
+      timeoutTimer = setTimeout(() => {
+        stopPython();
+        addLine('파이썬을 불러오지 못했어요. 새로고침 후 다시 시도해 보세요', 'err');
+      }, 60000);
+
       runPython(textarea.value, (msg) => {
         if (msg.t === 'start') {
           output.textContent = '';
@@ -303,10 +309,6 @@ window.PostExtras = (function () {
         printedSomething = true;
         addLine(text, msg.t === 'err' ? 'err' : '');
       });
-      timeoutTimer = setTimeout(() => {
-        stopPython();
-        addLine('파이썬을 불러오지 못했어요. 새로고침 후 다시 시도해 보세요', 'err');
-      }, 60000);
     }
 
     function run() {
