@@ -16,6 +16,7 @@
   <main id="main"><div class="loading">불러오는 중…</div></main>
 </div>
 <script src="config.js"></script>
+<script src="demo.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
@@ -30,6 +31,7 @@ let categories = [];
 // ── 도우미 함수 ───────────────────────────
 // 서버에서 JSON 을 받아온다. 실패하면 에러를 던진다.
 async function api(path) {
+  if (window.DEMO_MODE) return window.demoApi(path);
   const res = await fetch(window.API_BASE + path);
   if (!res.ok) throw new Error(res.status);
   return res.json();
@@ -174,6 +176,8 @@ function makeLikeTools(postId) {
     return res.json();
   }
 
+  // 데모에는 서버가 없어서 좋아요를 보여주지 않는다
+  if (window.DEMO_MODE) return tools;
   send('GET', '/likes').then((state) => { paint(state); tools.hidden = false; }).catch(() => {});
 
   let busy = false;
