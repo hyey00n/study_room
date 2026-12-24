@@ -31,7 +31,7 @@ class ChatServiceTest {
     void 인사에는_사용법을_알려준다() {
         ChatResponse response = chatService.reply("안녕", CLIENT);
 
-        assertTrue(response.reply().contains("도우미"));
+        assertTrue(response.reply().contains("노트쌤"));
         assertTrue(response.results().isEmpty());
     }
 

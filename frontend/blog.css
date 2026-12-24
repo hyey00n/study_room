@@ -144,6 +144,9 @@ main > .post-card:hover { border-color: var(--accent); background: #202020; tran
 .post-body .hljs-number { color: #d9a26a; }
 .post-body img { max-width: 100%; }
 
+/* 숨겨 둔 용어 뜻풀이가 화면 폭을 넓혀 가로 스크롤이 생기고, 휴대폰에서 챗봇 버튼이 화면 밖으로 밀리는 것을 막는다 */
+main { overflow-x: clip; }
+
 /* ===== 챗봇 (오른쪽 아래) ===== */
 #chat-toggle { position: fixed; right: 24px; bottom: 24px; z-index: 50; width: 56px; height: 56px; border: 0; border-radius: 50%; background: var(--accent); color: #fff; font-size: 24px; line-height: 1; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.45); transition: transform .15s, background .15s; }
 /* 로봇이 위아래로 통통 뛴다. 창을 열면 멈추고, '동작 줄이기' 설정이면 작고 느리게 뛴다 */
@@ -158,6 +161,11 @@ main > .post-card:hover { border-color: var(--accent); background: #202020; tran
 #chat-panel { --panel: #fff; --card: #f1f4f3; --text: #1f2523; --muted: #56605c; --dim: #66706c; --line: #e1e6e4; --line-2: #cbd3d0; --accent: #1f7d55; --accent-bg: #e3f4ec; color: var(--text); }
 #chat-panel { position: fixed; right: 24px; bottom: 92px; z-index: 50; width: 360px; max-width: calc(100vw - 32px); height: 500px; max-height: calc(100vh - 120px); display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line-2); border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.55); overflow: hidden; }
 #chat-panel[hidden] { display: none; }
+/* 버튼 왼쪽 말풍선 */
+#chat-invite { position: fixed; right: 92px; bottom: 32px; z-index: 50; padding: 10px 16px; border: 0; border-radius: 14px; background: #fff; color: #1f2523; font: inherit; font-size: 14px; line-height: 20px; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.45); }
+#chat-invite::after { content: ""; position: absolute; top: 50%; right: -5px; width: 12px; height: 12px; background: inherit; border-radius: 2px; transform: translateY(-50%) rotate(45deg); }
+#chat-invite:hover { background: #e3f4ec; }
+#chat-invite[hidden] { display: none; }
 #chat-panel header { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--line); color: var(--text); font-size: 15px; }
 #chat-panel header::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-right: 8px; }
 #chat-panel header strong { flex: 1; }
@@ -183,7 +191,7 @@ main > .post-card:hover { border-color: var(--accent); background: #202020; tran
 #chat-input:focus { outline: none; border-color: var(--accent); }
 #chat-send { border: 0; border-radius: 10px; background: var(--accent); color: #fff; padding: 0 14px; font: inherit; font-size: 14px; cursor: pointer; }
 #chat-send:hover { background: #18654a; }
-@media (max-width: 500px) { #chat-panel { right: 16px; bottom: 84px; } #chat-toggle { right: 16px; bottom: 16px; } }
+@media (max-width: 500px) { #chat-panel { right: 16px; bottom: 84px; } #chat-toggle { right: 16px; bottom: 16px; } #chat-invite { right: 84px; bottom: 24px; font-size: 13px; } }
 
 /* ===== 이전 블로그의 풀이 실행기 · 용어 툴팁 · 하트 ===== */
 .tip { border-bottom: 1px dotted #8a8a8a; cursor: help; position: relative; }
