@@ -10,6 +10,7 @@
 import json
 import re
 import sys
+import zlib
 from pathlib import Path
 
 NO_TAG = "기타"
@@ -46,15 +47,41 @@ def read_menu_order(menus_dir):
     return order
 
 
+def read_fixed_ids():
+    """예전에 순서대로 매긴 글 번호. 이미 공유한 주소가 바뀌지 않도록 그대로 쓴다."""
+    return json.loads((Path(__file__).resolve().parent / "post_ids.json").read_text(encoding="utf-8"))
+
+
+def post_id(path, fixed_ids):
+    """글 번호를 파일 경로로 정한다. 다른 노트를 추가하거나 지워도 바뀌지 않는다.
+
+    새 글은 폴더마다 정해지는 네 자리 + 파일 이름의 숫자 세 자리. (예: notes/java/02.md → ????002)
+    """
+    if path in fixed_ids:
+        return fixed_ids[path]
+    folder, _, name = path.rpartition("/")
+    digits = re.findall(r"\d+", name.removesuffix(".md"))
+    number = int(digits[-1]) if digits else zlib.crc32(name.encode("utf-8"))
+    return (zlib.crc32(folder.encode("utf-8")) % 9000 + 1000) * 1000 + number % 1000
+
+
 def main(root):
     root = Path(root)
     menu_order = read_menu_order(root / "menus") if (root / "menus").is_dir() else {}
+    fixed_ids = read_fixed_ids()
     posts = []
+    used_ids = {}
     # notes 폴더가 아직 없으면 글 0개짜리 데이터를 만든다 (화면에는 "아직 글이 없어요"가 보인다)
     for file in sorted((root / "notes").rglob("*.md")) if (root / "notes").is_dir() else []:
         values, body = split_front_matter(file.read_text(encoding="utf-8"))
+        path = file.relative_to(root).as_posix()
+        number = post_id(path, fixed_ids)
+        if number in used_ids:
+            raise ValueError(f"글 번호가 겹쳐요. 파일 이름의 숫자를 바꿔 주세요: {used_ids[number]}, {path}")
+        used_ids[number] = path
         tag = values.get("category", "")
         posts.append({
+            "id": number,
             "title": values["title"],
             "category": values["parent"],
             "tags": [] if not tag or tag == NO_TAG else [tag],
@@ -62,11 +89,9 @@ def main(root):
             "writtenOn": values["date"][:10],
         })
 
-    # 카테고리: 메뉴 순서 → 이름 순. 글 번호: 파일 이름 순으로 1부터.
+    # 카테고리: 메뉴 순서 → 이름 순.
     names = sorted({p["category"] for p in posts}, key=lambda n: (menu_order.get(n, DEFAULT_ORDER), n))
     categories = [{"id": i + 1, "name": n} for i, n in enumerate(names)]
-    for i, post in enumerate(posts):
-        post["id"] = i + 1
 
     out = Path(__file__).resolve().parent.parent / "frontend" / "data" / "notes.json"
     out.parent.mkdir(parents=True, exist_ok=True)
