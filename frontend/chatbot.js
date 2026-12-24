@@ -1,8 +1,9 @@
-// 오른쪽 아래 챗봇 창 ("내 노트 도우미").
+// 오른쪽 아래 챗봇 창 ("노트쌤").
 // 서버의 POST /api/chat 에 질문을 보내고, 받은 답과 추천 노트를 말풍선으로 보여준다.
 // 이 파일 하나만 불러오면 버튼과 창이 알아서 만들어진다.
 (function () {
   const API = window.API_BASE;
+  const NAME = '노트쌤'; // 챗봇 이름
 
   // 로봇 얼굴 아이콘 (흰색 그림, 눈과 화면 안쪽은 버튼의 초록색이 비친다)
   const ROBOT_ICON = `<svg viewBox="150 135 312 283" fill="#fff">
@@ -16,8 +17,10 @@
   </svg>`;
 
   // ── 1) 화면 뼈대 만들기 ─────────────────────────────
-  const button = el('button', { id: 'chat-toggle', type: 'button', title: '내 노트 도우미', 'aria-label': '챗봇 열기' },
+  const button = el('button', { id: 'chat-toggle', type: 'button', title: NAME, 'aria-label': '챗봇 열기' },
     el('span', { className: 'chat-toggle-icon', 'aria-hidden': 'true', innerHTML: ROBOT_ICON }));
+  // 버튼 옆 말풍선. 챗봇이 있다는 걸 알려주고, 창을 한 번 열면 사라진다
+  const invite = el('button', { id: 'chat-invite', type: 'button' }, '궁금한 걸 물어봐, 내가 알려줄게!');
   const messages = el('div', { id: 'chat-messages', 'aria-live': 'polite' });
   const input = el('input', { id: 'chat-input', type: 'text', maxLength: 200, placeholder: '궁금한 개념을 입력하세요', autocomplete: 'off' });
   const sendButton = el('button', { id: 'chat-send', type: 'submit' }, '보내기');
@@ -25,18 +28,19 @@
   const form = el('form', { id: 'chat-form' }, input, sendButton);
   const panel = el(
     'section',
-    { id: 'chat-panel', hidden: true, 'aria-label': '내 노트 도우미' },
-    el('header', {}, el('strong', {}, '내 노트 도우미'), closeButton),
+    { id: 'chat-panel', hidden: true, 'aria-label': NAME },
+    el('header', {}, el('strong', {}, NAME), closeButton),
     messages,
     form
   );
-  document.body.append(button, panel);
+  document.body.append(invite, button, panel);
 
   // ── 2) 열기 / 닫기 ──────────────────────────────────
   let started = false;
 
   function openPanel() {
     panel.hidden = false;
+    invite.hidden = true;
     button.classList.add('open');
     if (!started) {
       started = true;
@@ -51,6 +55,7 @@
   }
 
   button.onclick = () => (panel.hidden ? openPanel() : closePanel());
+  invite.onclick = openPanel;
   closeButton.onclick = closePanel;
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !panel.hidden) closePanel();
@@ -125,7 +130,7 @@
 
   // 처음 열었을 때: 인사 + 눌러서 바로 물어볼 수 있는 버튼들
   async function showWelcome() {
-    const row = addBotBubble('안녕하세요! 내 노트에서 답을 찾아드려요. 궁금한 개념을 입력해 보세요.');
+    const row = addBotBubble('안녕하세요, ' + NAME + '이에요! 이 블로그의 노트에서 답을 찾아 알려드려요. 궁금한 개념을 입력해 보세요.');
     const chips = el('div', { className: 'chat-chips' });
     chips.append(chip('도움말'));
     try {
