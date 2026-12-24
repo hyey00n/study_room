@@ -357,9 +357,30 @@ window.PostExtras = (function () {
     return match ? match[1] : 'text';
   }
 
-  // 글 본문에서 "내 풀이" 제목을 찾아 탭 화면으로 바꾼다.
-  //   keyBase : 브라우저 저장소에 방문자의 코드를 저장할 때 쓰는 글 구분 이름 (예: "post12")
-  function setupSolutions(body, keyBase) {
+  // 브라우저만으로 코드가 돌아가는 카테고리.
+  // 나머지(웹 API, AI, 소켓 등)는 서버·API 키·설치한 라이브러리가 있어야 해서 코드만 보여준다.
+  const RUNNABLE_CATEGORIES = ['파이썬', '파이썬 객체지향', '자바스크립트'];
+
+  // 방문자가 "돌려보셈" 칸에 써 둔 글이 있는지
+  function hasDraft(key) {
+    try {
+      return Boolean((localStorage.getItem(key) || '').trim());
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function pendingNote(text) {
+    const note = document.createElement('p');
+    note.className = 'pending';
+    note.textContent = text;
+    return note;
+  }
+
+  // 글 본문에서 "내 풀이" 제목을 찾아 탭 화면으로 바꾼다. 실행할 수 없는 코드는 탭 없이 코드와 결과만 둔다.
+  //   keyBase  : 브라우저 저장소에 방문자의 코드를 저장할 때 쓰는 글 구분 이름 (예: "post12")
+  //   category : 글의 카테고리 이름. 실행할 수 있는 글인지 정할 때 쓴다
+  function setupSolutions(body, keyBase, category) {
     const headings = [...body.querySelectorAll('h2,h3')].filter((h) => h.textContent.trim() === '내 풀이');
 
     headings.forEach((heading, index) => {
@@ -368,7 +389,10 @@ window.PostExtras = (function () {
 
       const language = languageOf(codeBlock);
       const isPython = language === 'python' || language === 'py';
-      const runnable = isPython || language === 'javascript' || language === 'js';
+      const runnable = RUNNABLE_CATEGORIES.includes(category) && (isPython || language === 'javascript' || language === 'js');
+      const suffix = index ? '#' + index : '';
+      // 실행이 안 돼도 예전에 써 둔 글이 있으면 다시 볼 수 있게 탭을 남긴다
+      const showTabs = runnable || hasDraft('run:' + keyBase + suffix);
       const code = (codeBlock.textContent || '').replace(/\s+$/, '');
       // "# 여기에 직접 먼저 풀어보기" 처럼 아직 풀지 않은 빈 칸인지
       const notSolvedYet = /^(#|\/\/)\s*여기에/.test(code);
@@ -376,13 +400,13 @@ window.PostExtras = (function () {
       // 코드 블록 바로 뒤에 실행 결과 블록이 있으면 "예상 결과"로 쓰고 본문에서는 뺀다
       let expectedOutput = null;
       const maybeResult = codeBlock.nextElementSibling;
-      if (maybeResult && maybeResult.tagName === 'PRE') {
+      if (maybeResult && maybeResult.tagName === 'PRE' && showTabs) {
         expectedOutput = (maybeResult.textContent || '').replace(/\s+$/, '');
         maybeResult.remove();
       }
 
       // 그 뒤의 "답안" 부분은 화면에서 숨긴다 (먼저 직접 풀어보라는 뜻)
-      const answerHeading = codeBlock.nextElementSibling;
+      const answerHeading = (showTabs || !maybeResult || maybeResult.tagName !== 'PRE' ? codeBlock : maybeResult).nextElementSibling;
       const hiddenNodes = [];
       let hasAnswer = false;
       if (answerHeading && /^H[2-4]$/.test(answerHeading.tagName) && /^답안/.test(answerHeading.textContent.trim())) {
@@ -392,6 +416,13 @@ window.PostExtras = (function () {
           hiddenNodes.push(node);
           node = node.nextElementSibling;
         }
+      }
+
+      if (!showTabs) {
+        hiddenNodes.forEach((n) => n.remove());
+        if (hasAnswer) answerHeading.remove();
+        if (notSolvedYet) codeBlock.replaceWith(pendingNote('아직 안 풀었어요 (에러 나는 중).'));
+        return;
       }
 
       // 탭 화면 만들기
@@ -408,15 +439,11 @@ window.PostExtras = (function () {
       const tryTab = wrap.querySelector('[data-p="try"]');
 
       if (notSolvedYet) {
-        const note = document.createElement('p');
-        note.className = 'pending';
-        note.textContent = '아직 안 풀었어요 (에러 나는 중). "돌려보셈" 탭에서 먼저 풀어 볼 수 있어요.';
-        mineTab.appendChild(note);
+        mineTab.appendChild(pendingNote('아직 안 풀었어요 (에러 나는 중). "돌려보셈" 탭에서 먼저 풀어 볼 수 있어요.'));
       } else {
         mineTab.appendChild(makeRunner({ editable: false, code, runnable, isPython, expectedOutput }));
       }
 
-      const suffix = index ? '#' + index : '';
       tryTab.appendChild(
         makeRunner({
           editable: true,
