@@ -241,9 +241,9 @@ async function showPost(id) {
   renderMenu(category ? category.id : null);
   setTitle(p.title);
 
-  // 본문을 그린 뒤: 용어 뜻풀이 → "내 풀이" 탭 순서로 꾸민다
+  // 본문을 그린 뒤: 용어 뜻풀이 → "내 풀이" 순서로 꾸민다
   PostExtras.addGlossaryTips(body, await loadGlossary());
-  PostExtras.setupSolutions(body, 'post' + p.id);
+  PostExtras.setupSolutions(body, 'post' + p.id, p.category);
 
   if (category) {
     try {
